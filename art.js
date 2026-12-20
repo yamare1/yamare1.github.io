@@ -7,8 +7,13 @@
   cap.style.transition = "opacity 1.2s"; cap.style.opacity = 0; svg.appendChild(cap);
 
   const el = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); g.appendChild(e); return e; };
-  const line = a => el("path", Object.assign({fill: "none", stroke: "currentColor", "stroke-width": 0.5, opacity: 0.6}, a));
+  const line = a => el("path", Object.assign({fill: "none", stroke: "currentColor", "stroke-width": 0.5, opacity: 0.6, "stroke-linejoin": "round", "stroke-linecap": "round"}, a));
   const P = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(2) + "," + p[1].toFixed(2)).join("");
+  const reveal = (pts, attrs) => {
+    const p = line(attrs); p.setAttribute("d", P(pts));
+    const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+    return t => { p.style.strokeDashoffset = L * (1 - t); };
+  };
   const upto = (pts, t) => pts.slice(0, Math.max(2, Math.floor(t * pts.length)));
   const gauss = () => { const u = Math.max(Math.random(), 1e-12), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const fit = (pts, W = 200, H = 58) => {
@@ -23,24 +28,32 @@
       const r = [[2, 3], [3, 4], [3, 2], [1, 2], [4, 3]][Math.floor(Math.random() * 5)];
       const j = () => (Math.random() - 0.5) * 0.02, f = [r[0] + j(), r[1] + j(), r[1] + j(), r[0] + j()];
       const ph = [0, 0, 0, 0].map(() => Math.random() * 6.28), pts = [];
-      for (let i = 0; i < 1200; i++) {
-        const t = i * 0.17, e = Math.exp(-0.014 * t);
+      for (let i = 0; i < 10000; i++) {
+        const t = i * 0.02, e = Math.exp(-0.014 * t);
         pts.push([45 * e * (Math.sin(f[0] * t + ph[0]) + Math.sin(f[1] * t + ph[1])),
                   14 * e * (Math.sin(f[2] * t + ph[2]) + Math.sin(f[3] * t + ph[3])) - 4]);
       }
-      const p = line({"stroke-width": 0.35});
-      return t => p.setAttribute("d", P(upto(pts, t)));
+      return reveal(pts, {"stroke-width": 0.35});
     }],
     ["brownian motion", () => {
-      let x = 0, y = 0; const raw = [[0, 0]];
-      for (let i = 0; i < 1500; i++) { x += gauss(); y += gauss(); raw.push([x, y]); }
-      const pts = fit(raw), p = line({"stroke-width": 0.3});
-      return t => p.setAttribute("d", P(upto(pts, t)));
+      // several independent paths starting at 0, with the ±2√t envelope they stay inside ~95% of the time
+      const N = 600, K = 7, scale = 26 / (2.2 * Math.sqrt(N));
+      const env = [1, -1].map(sgn => line({opacity: 0.25, "stroke-width": 0.35, "stroke-dasharray": "1.5,1.5"}));
+      const envPts = [1, -1].map(sgn => Array.from({length: N + 1}, (_, i) => [-95 + 190 * i / N, -4 - sgn * 2 * Math.sqrt(i) * scale]));
+      const paths = Array.from({length: K}, (_, k) => {
+        let y = 0; const pts = [[-95, -4]];
+        for (let i = 1; i <= N; i++) { y += gauss(); pts.push([-95 + 190 * i / N, -4 - y * scale]); }
+        return reveal(pts, {"stroke-width": 0.4, opacity: 0.35 + 0.08 * (k % 3)});
+      });
+      return t => {
+        paths.forEach(r => r(t));
+        env.forEach((e, j) => e.setAttribute("d", P(upto(envPts[j], t))));
+      };
     }],
     ["fourier series", () => {
       const ks = [1, 3, 5], as = [1, 1 / 3, 1 / 5];
       const comps = ks.map(() => line({opacity: 0.25})), sum = line({"stroke-width": 0.6, opacity: 0.75});
-      const xs = Array.from({length: 241}, (_, i) => -100 + i * 200 / 240);
+      const xs = Array.from({length: 481}, (_, i) => -100 + i * 200 / 480);
       const w = (k, a, x, ph) => a * Math.sin(k * (x / 100) * Math.PI * 2 - ph);
       return t => {
         const ph = t * Math.PI * 4;
@@ -75,8 +88,7 @@
       }
       const xc = -95 + 190 * 0.42;
       el("path", {d: `M${xc},-30L${xc},26`, stroke: "currentColor", "stroke-width": 0.3, "stroke-dasharray": "1.5,1.5", opacity: 0.35, fill: "none"});
-      const p = line({"stroke-width": 0.6});
-      return t => p.setAttribute("d", P(upto(pts, t)));
+      return reveal(pts, {"stroke-width": 0.6});
     }],
     ["central limit theorem", () => {
       const n = 30, B = n + 1, counts = new Array(B).fill(0), w = 190 / B;
@@ -120,8 +132,7 @@
       while (x !== 1) { x = x % 2 ? 3 * x + 1 : x / 2; v.push(x); }
       const mx = Math.log(Math.max(...v));
       const pts = v.map((y, i) => [-95 + 190 * i / (v.length - 1), 26 - 50 * Math.log(y) / mx]);
-      const p = line({"stroke-width": 0.5});
-      return t => p.setAttribute("d", P(upto(pts, t)));
+      return reveal(pts, {"stroke-width": 0.5});
     }]
   ];
 
