@@ -137,7 +137,7 @@
   ];
 
   const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let idx = 0;
+  let idx = Math.floor(Math.random() * scenes.length);;
   function run() {
     g.replaceChildren();
     const [name, setup] = scenes[idx], update = setup();
