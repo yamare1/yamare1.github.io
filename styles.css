@@ -1,0 +1,37 @@
+body {
+  max-width: 600px;
+  margin: 15vh auto;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #111;
+  background: #fff;
+  padding: 0 20px;
+}
+a { color: #111; }
+h1 { font-weight: normal; }
+
+.hidden { display: none !important; }
+
+.home {
+  text-align: center;
+  margin-top: 25vh;
+}
+.home h1 {
+  font-weight: 400;
+  font-size: 2.2rem;
+  letter-spacing: -0.5px;
+  margin-bottom: 1.5rem;
+}
+.home p:last-child {
+  font-size: 0.9rem;
+  color: #777;
+  margin-top: 3rem;
+}
+a {
+  text-decoration: none;
+  border-bottom: 1px solid #ccc;
+}
+a:hover { border-bottom-color: #111; }
+
+.home p { margin-top: 0; }

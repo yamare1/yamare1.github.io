@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>The Collatz conjecture – Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<p><a href="../index.html">Home</a> · <a href="../interesting.html">Back</a></p>
+<h2 id="the-rules">The rules</h2>
+<p>Pick any whole number. Then follow two rules:</p>
+<ul>
+<li>If it’s <strong>even</strong>, cut it in half.</li>
+<li>If it’s <strong>odd</strong>, triple it and add one.</li>
+</ul>
+<p>Keep going. Start with 6:</p>
+<p><strong>6 → 3 → 10 → 5 → 16 → 8 → 4 → 2 → 1</strong></p>
+<p>Once you hit 1, you’re stuck in a loop (1 → 4 → 2 → 1), so we stop there.</p>
+<p>The <strong>Collatz conjecture</strong> says: <em>no matter what number you start with, you always end up at 1.</em></p>
+<p>It has been unsolved since 1937.</p>
+<h2 id="try-it-yourself">Try it yourself</h2>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb1" data-startfrom="27" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 26;"><span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>viewof n <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">number</span>({<span class="dt">label</span><span class="op">:</span> <span class="st">"Starting number"</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">27</span><span class="op">,</span> <span class="dt">min</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb2" data-startfrom="33" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 32;"><span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>seq <span class="op">=</span> {</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> x <span class="op">=</span> n<span class="op">,</span> s <span class="op">=</span> [x]<span class="op">;</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> (x <span class="op">!==</span> <span class="dv">1</span> <span class="op">&amp;&amp;</span> s<span class="op">.</span><span class="at">length</span> <span class="op">&lt;</span> <span class="dv">100000</span>) {</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x <span class="op">%</span> <span class="dv">2</span> <span class="op">===</span> <span class="dv">0</span> <span class="op">?</span> x <span class="op">/</span> <span class="dv">2</span> <span class="op">:</span> <span class="dv">3</span> <span class="op">*</span> x <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    s<span class="op">.</span><span class="fu">push</span>(x)<span class="op">;</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> s<span class="op">;</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`Starting at **</span><span class="sc">${</span>n<span class="sc">}</span><span class="vs">**, it takes **</span><span class="sc">${</span>seq<span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span><span class="sc">}</span><span class="vs"> steps** to reach 1, and it climbs as high as **</span><span class="sc">${</span>d3<span class="op">.</span><span class="fu">max</span>(seq)<span class="op">.</span><span class="fu">toLocaleString</span>()<span class="sc">}</span><span class="vs">** along the way.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-2-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-2-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb3" data-startfrom="45" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 44;"><span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">300</span><span class="op">,</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Step"</span>}<span class="op">,</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Value"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(seq<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">step</span><span class="op">:</span> i<span class="op">,</span> <span class="dt">value</span><span class="op">:</span> v}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"step"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"value"</span>})<span class="op">,</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(seq<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">step</span><span class="op">:</span> i<span class="op">,</span> <span class="dt">value</span><span class="op">:</span> v}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"step"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"value"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="fl">1.5</span>})</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-3" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>Try <strong>27</strong>. It takes 111 steps, climbs past 9,000, and then drops to 1. Numbers right next to each other, like 26 and 28, behave completely differently.</p>
+<h2 id="every-number-at-once">Every number at once</h2>
+<p>Here’s how many steps each starting number from 1 to 3,000 needs to reach 1.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb4" data-startfrom="65" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 64;"><span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> <span class="bu">Array</span><span class="op">.</span><span class="fu">from</span>({<span class="dt">length</span><span class="op">:</span> <span class="dv">3000</span>}<span class="op">,</span> (_<span class="op">,</span> i) <span class="kw">=&gt;</span> {</span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> x <span class="op">=</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> (x <span class="op">!==</span> <span class="dv">1</span>) { x <span class="op">=</span> x <span class="op">%</span> <span class="dv">2</span> <span class="op">===</span> <span class="dv">0</span> <span class="op">?</span> x <span class="op">/</span> <span class="dv">2</span> <span class="op">:</span> <span class="dv">3</span> <span class="op">*</span> x <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> k<span class="op">++;</span> }</span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {<span class="dt">start</span><span class="op">:</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">steps</span><span class="op">:</span> k}<span class="op">;</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">320</span><span class="op">,</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Starting number"</span>}<span class="op">,</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Steps to reach 1"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">dot</span>(steps<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"start"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"steps"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">1</span>})]</span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>It looks almost random, but there’s visible structure: bands and streaks that nobody fully understands.</p>
+<h2 id="why-is-it-so-hard">Why is it so hard?</h2>
+<p>The halving step pulls numbers down. The tripling step pushes them up. Roughly, half the time you divide by 2 and half the time you multiply by about 3 and then divide by 2 at least once, so <em>on average</em> the numbers should shrink. That’s a good reason to believe the conjecture.</p>
+<p>But “on average” isn’t a proof. To prove it, you’d have to rule out two possibilities for <strong>every</strong> number:</p>
+<ol type="1">
+<li>a starting number that climbs forever, or</li>
+<li>a different loop that never touches 1.</li>
+</ol>
+<p>Computers have checked enormous numbers of starting values, and every one of them reaches 1. But checking isn’t proving. There are infinitely many numbers left.</p>
+<p>In 2019, Terence Tao proved that <em>almost all</em> starting numbers eventually get very small. That’s one of the strongest results so far, and it still doesn’t settle the question.</p>
+<h2 id="the-takeaway">The takeaway</h2>
+<p>The rule is simple enough for anyone to follow, but proving where it always leads is beyond what current mathematics can do.</p>
+<p>The mathematician Paul Erdős is often quoted as saying, “Mathematics may not be ready for such problems.”</p>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBuID0gSW5wdXRzLm51bWJlcih7bGFiZWw6IFwiU3RhcnRpbmcgbnVtYmVyXCIsIHZhbHVlOiAyNywgbWluOiAxLCBzdGVwOiAxfSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InNlcSA9IHtcbiAgbGV0IHggPSBuLCBzID0gW3hdO1xuICB3aGlsZSAoeCAhPT0gMSAmJiBzLmxlbmd0aCA8IDEwMDAwMCkge1xuICAgIHggPSB4ICUgMiA9PT0gMCA/IHggLyAyIDogMyAqIHggKyAxO1xuICAgIHMucHVzaCh4KTtcbiAgfVxuICByZXR1cm4gcztcbn1cbm1kYFN0YXJ0aW5nIGF0ICoqJHtufSoqLCBpdCB0YWtlcyAqKiR7c2VxLmxlbmd0aCAtIDF9IHN0ZXBzKiogdG8gcmVhY2ggMSwgYW5kIGl0IGNsaW1icyBhcyBoaWdoIGFzICoqJHtkMy5tYXgoc2VxKS50b0xvY2FsZVN0cmluZygpfSoqIGFsb25nIHRoZSB3YXkuYFxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0zIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiUGxvdC5wbG90KHtcbiAgaGVpZ2h0OiAzMDAsXG4gIHg6IHtsYWJlbDogXCJTdGVwXCJ9LFxuICB5OiB7bGFiZWw6IFwiVmFsdWVcIiwgZ3JpZDogdHJ1ZX0sXG4gIG1hcmtzOiBbXG4gICAgUGxvdC5saW5lKHNlcS5tYXAoKHYsIGkpID0+ICh7c3RlcDogaSwgdmFsdWU6IHZ9KSksIHt4OiBcInN0ZXBcIiwgeTogXCJ2YWx1ZVwifSksXG4gICAgUGxvdC5kb3Qoc2VxLm1hcCgodiwgaSkgPT4gKHtzdGVwOiBpLCB2YWx1ZTogdn0pKSwge3g6IFwic3RlcFwiLCB5OiBcInZhbHVlXCIsIHI6IDEuNX0pXG4gIF1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTQiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJzdGVwcyA9IEFycmF5LmZyb20oe2xlbmd0aDogMzAwMH0sIChfLCBpKSA9PiB7XG4gIGxldCB4ID0gaSArIDEsIGsgPSAwO1xuICB3aGlsZSAoeCAhPT0gMSkgeyB4ID0geCAlIDIgPT09IDAgPyB4IC8gMiA6IDMgKiB4ICsgMTsgaysrOyB9XG4gIHJldHVybiB7c3RhcnQ6IGkgKyAxLCBzdGVwczoga307XG59KVxuUGxvdC5wbG90KHtcbiAgaGVpZ2h0OiAzMjAsXG4gIHg6IHtsYWJlbDogXCJTdGFydGluZyBudW1iZXJcIn0sXG4gIHk6IHtsYWJlbDogXCJTdGVwcyB0byByZWFjaCAxXCIsIGdyaWQ6IHRydWV9LFxuICBtYXJrczogW1Bsb3QuZG90KHN0ZXBzLCB7eDogXCJzdGFydFwiLCB5OiBcInN0ZXBzXCIsIHI6IDF9KV1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ24nKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../topics";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+
+
+
+
+</body></html>

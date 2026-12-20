@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Double descent – Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<p><a href="../index.html">Home</a> · <a href="../interesting.html">Back</a></p>
+<h2 id="connecting-the-dots">Connecting the dots</h2>
+<p>Here’s a simple task: you get some dots on a graph, and you want a curve that captures the pattern behind them, so you can predict where <em>new</em> dots will land.</p>
+<p>The dots below come from a smooth wave, <span class="math inline">\(\sin(2\pi x)\)</span>, plus some random noise, like measurements from a slightly shaky instrument. The gray curve is the true pattern. The blue curve is our fit.</p>
+<p>We fit a <strong>polynomial</strong>: a sum of powers of <span class="math inline">\(x\)</span>,</p>
+<p><span class="math display">\[
+\hat y(x) = w_0 + w_1 x + w_2 x^2 + \dots + w_d x^d .
+\]</span></p>
+<p>The <span class="math inline">\(w\)</span>’s are the <strong>weights</strong>, numbers we choose so the curve passes close to the dots. The highest power, <span class="math inline">\(d\)</span>, is the <strong>degree</strong>, and it controls how bendy the curve is allowed to be.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb1" data-startfrom="22" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 21;"><span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>viewof d <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">0</span><span class="op">,</span> <span class="dv">14</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">3</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Polynomial degree (d)"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb2" data-startfrom="27" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 26;"><span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>polyPlot <span class="op">=</span> {</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> w <span class="op">=</span> <span class="fu">fit</span>(<span class="fu">polyFeatures</span>(train<span class="op">.</span><span class="at">x</span><span class="op">,</span> d)<span class="op">,</span> train<span class="op">.</span><span class="at">y</span><span class="op">,</span> <span class="fl">1e-10</span>)<span class="op">;</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> grid <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="op">-</span><span class="dv">1</span><span class="op">,</span> <span class="fl">1.0001</span><span class="op">,</span> <span class="fl">0.005</span>)<span class="op">;</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> yhat <span class="op">=</span> <span class="fu">predict</span>(<span class="fu">polyFeatures</span>(grid<span class="op">,</span> d)<span class="op">,</span> w)<span class="op">;</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="dt">height</span><span class="op">:</span> <span class="dv">320</span><span class="op">,</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    <span class="dt">x</span><span class="op">:</span> {<span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="dv">1</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"x"</span>}<span class="op">,</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    <span class="dt">y</span><span class="op">:</span> {<span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="fl">2.5</span><span class="op">,</span> <span class="fl">2.5</span>]<span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">line</span>(grid<span class="op">.</span><span class="fu">map</span>(x <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="fu">truth</span>(x)}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#bbb"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">line</span>(grid<span class="op">.</span><span class="fu">map</span>((x<span class="op">,</span> i) <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">-</span><span class="dv">3</span><span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">3</span><span class="op">,</span> yhat[i]))}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"steelblue"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">dot</span>(train<span class="op">.</span><span class="at">x</span><span class="op">.</span><span class="fu">map</span>((x<span class="op">,</span> i) <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> train<span class="op">.</span><span class="at">y</span>[i]}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"black"</span>})</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<ul>
+<li>At <strong>degree 0 or 1</strong>, the curve is too stiff. It’s a flat or straight line that misses the wave entirely. That’s <strong>underfitting</strong>.</li>
+<li>Around <strong>degree 3 to 6</strong>, it tracks the wave nicely.</li>
+<li>At <strong>degree 14</strong>, with 15 dots, it can pass through <em>every single dot</em>, noise included, and it swings wildly in between. That’s <strong>overfitting</strong>: it memorized the data instead of learning the pattern.</li>
+</ul>
+<h2 id="measuring-good">Measuring “good”</h2>
+<p>To score a fit, we use <strong>mean squared error (MSE)</strong>: for each dot, take the gap between the real value <span class="math inline">\(y_i\)</span> and the prediction <span class="math inline">\(\hat y(x_i)\)</span>, square it (so misses in either direction count), and average:</p>
+<p><span class="math display">\[
+\text{MSE} = \frac{1}{n}\sum_{i=1}^{n} \bigl(y_i - \hat y(x_i)\bigr)^2 .
+\]</span></p>
+<p>Here <span class="math inline">\(n\)</span> is the number of dots, and <span class="math inline">\(\sum\)</span> means “add up over all of them.”</p>
+<p>What we actually care about is the error on <strong>new</strong> dots the model never saw. That’s the <strong>test error</strong>. Error on the dots we fit is the <strong>training error</strong>.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb3" data-startfrom="63" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 62;"><span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>errCurve <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">0</span><span class="op">,</span> <span class="dv">15</span>)<span class="op">.</span><span class="fu">flatMap</span>(deg <span class="kw">=&gt;</span> {</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> w <span class="op">=</span> <span class="fu">fit</span>(<span class="fu">polyFeatures</span>(train<span class="op">.</span><span class="at">x</span><span class="op">,</span> deg)<span class="op">,</span> train<span class="op">.</span><span class="at">y</span><span class="op">,</span> <span class="fl">1e-10</span>)<span class="op">;</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> [</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>    {deg<span class="op">,</span> <span class="kw">set</span><span class="op">:</span> <span class="st">"Training error"</span><span class="op">,</span> <span class="dt">mse</span><span class="op">:</span> <span class="fu">mse</span>(<span class="fu">predict</span>(<span class="fu">polyFeatures</span>(train<span class="op">.</span><span class="at">x</span><span class="op">,</span> deg)<span class="op">,</span> w)<span class="op">,</span> train<span class="op">.</span><span class="at">y</span>)}<span class="op">,</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>    {deg<span class="op">,</span> <span class="kw">set</span><span class="op">:</span> <span class="st">"Test error"</span><span class="op">,</span> <span class="dt">mse</span><span class="op">:</span> <span class="fu">mse</span>(<span class="fu">predict</span>(<span class="fu">polyFeatures</span>(test<span class="op">.</span><span class="at">x</span><span class="op">,</span> deg)<span class="op">,</span> w)<span class="op">,</span> test<span class="op">.</span><span class="at">y</span>)}</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>  ]<span class="op">;</span></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">280</span><span class="op">,</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Polynomial degree"</span>}<span class="op">,</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">"log"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"MSE (log scale)"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>  <span class="dt">color</span><span class="op">:</span> {<span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="st">"Training error"</span><span class="op">,</span> <span class="st">"Test error"</span>]<span class="op">,</span> <span class="dt">range</span><span class="op">:</span> [<span class="st">"#999"</span><span class="op">,</span> <span class="st">"crimson"</span>]}<span class="op">,</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">line</span>(errCurve<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"deg"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"mse"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"set"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span> Plot<span class="op">.</span><span class="fu">dot</span>(errCurve<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"deg"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"mse"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"set"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">3</span>})]</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-3-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-3-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>Training error keeps falling, since a bendier curve can always hug the dots more tightly. Test error falls, bottoms out, then <strong>shoots back up</strong>. That U shape is the classic <strong>bias–variance tradeoff</strong>:</p>
+<ul>
+<li><strong>Bias:</strong> a model that’s too simple is systematically wrong.</li>
+<li><strong>Variance:</strong> a model that’s too flexible changes wildly depending on which noisy dots it happened to see.</li>
+</ul>
+<p>For decades, this was the rule taught in every statistics class: <strong>don’t use more parameters than your data can support.</strong></p>
+<h2 id="the-puzzle">The puzzle</h2>
+<p>Modern neural networks don’t follow that rule. They often have <strong>far more</strong> parameters than training examples (millions of weights, thousands of images), enough to memorize everything perfectly. By the U-curve, they should overfit horribly.</p>
+<p>Instead, they often generalize <em>better</em> as they get bigger.</p>
+<h2 id="double-descent">Double descent</h2>
+<p>Let’s push past the point where a model can memorize the data. We build the curve from <span class="math inline">\(p\)</span> building blocks called <strong>features</strong>:</p>
+<p><span class="math display">\[
+\hat y(x) = \sum_{j=1}^{p} w_j\,\phi_j(x).
+\]</span></p>
+<p>Each <span class="math inline">\(\phi_j\)</span> is a fixed wiggly curve, and the model only chooses the weights <span class="math inline">\(w_j\)</span>. Here the features are the <strong>Legendre polynomials</strong>, a standard set of smooth curves on <span class="math inline">\([-1, 1]\)</span> where each one wiggles a little more than the last. (They’re just polynomials, rearranged so they behave better numerically.) The number of features <span class="math inline">\(p\)</span> is the number of parameters. We have <span class="math inline">\(n = 20\)</span> dots and sweep <span class="math inline">\(p\)</span> from 1 up to 1,000.</p>
+<p>When <span class="math inline">\(p\)</span> is bigger than <span class="math inline">\(n\)</span>, there are infinitely many weight settings that pass through every dot exactly. We pick the one with the <strong>smallest total size</strong>, the smallest</p>
+<p><span class="math display">\[
+\|w\| = \sqrt{w_1^2 + w_2^2 + \cdots + w_p^2}.
+\]</span></p>
+<p>This is called the <strong>minimum-norm</strong> solution. Training models with gradient descent from small starting weights tends to make this same kind of choice on its own.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb4" data-startfrom="112" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 111;"><span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>ddCurve <span class="op">=</span> {</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> ps <span class="op">=</span> [<span class="op">...</span>d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">1</span>)<span class="op">,</span> <span class="dv">32</span><span class="op">,</span> <span class="dv">35</span><span class="op">,</span> <span class="dv">40</span><span class="op">,</span> <span class="dv">45</span><span class="op">,</span> <span class="dv">50</span><span class="op">,</span> <span class="dv">60</span><span class="op">,</span> <span class="dv">70</span><span class="op">,</span> <span class="dv">80</span><span class="op">,</span> <span class="dv">100</span><span class="op">,</span> <span class="dv">130</span><span class="op">,</span> <span class="dv">160</span><span class="op">,</span> <span class="dv">200</span><span class="op">,</span> <span class="dv">300</span><span class="op">,</span> <span class="dv">400</span><span class="op">,</span> <span class="dv">600</span><span class="op">,</span> <span class="dv">1000</span>]<span class="op">;</span></span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> reps <span class="op">=</span> <span class="dv">15</span><span class="op">;</span></span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> ps<span class="op">.</span><span class="fu">map</span>(p <span class="kw">=&gt;</span> {</span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> errs <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(reps)<span class="op">.</span><span class="fu">map</span>(r <span class="kw">=&gt;</span> {</span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> tr <span class="op">=</span> <span class="fu">makeData</span>(<span class="dv">20</span><span class="op">,</span> <span class="dv">50</span> <span class="op">+</span> <span class="dv">7</span> <span class="op">*</span> r<span class="op">,</span> <span class="fl">0.3</span>)<span class="op">;</span></span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> w <span class="op">=</span> <span class="fu">fit</span>(<span class="fu">legendre</span>(tr<span class="op">.</span><span class="at">x</span><span class="op">,</span> p)<span class="op">,</span> tr<span class="op">.</span><span class="at">y</span><span class="op">,</span> <span class="fl">1e-12</span>)<span class="op">;</span></span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a>      <span class="cf">return</span> <span class="fu">mse</span>(<span class="fu">predict</span>(<span class="fu">legendre</span>(dd<span class="op">.</span><span class="at">test</span><span class="op">.</span><span class="at">x</span><span class="op">,</span> p)<span class="op">,</span> w)<span class="op">,</span> dd<span class="op">.</span><span class="at">test</span><span class="op">.</span><span class="at">y</span>)<span class="op">;</span></span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {p<span class="op">,</span> <span class="dt">mse</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(d3<span class="op">.</span><span class="fu">median</span>(errs)<span class="op">,</span> <span class="fl">1e6</span>)}<span class="op">;</span></span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">320</span><span class="op">,</span></span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">"log"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Number of features p (log scale)"</span>}<span class="op">,</span></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">"log"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Test error (log scale)"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([<span class="dv">20</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> <span class="st">"#999"</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span>})<span class="op">,</span></span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">text</span>([{<span class="dt">p</span><span class="op">:</span> <span class="dv">20</span><span class="op">,</span> <span class="dt">mse</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">max</span>(ddCurve<span class="op">,</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">mse</span>)}]<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"p"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"mse"</span><span class="op">,</span> <span class="dt">text</span><span class="op">:</span> () <span class="kw">=&gt;</span> <span class="st">"p = n = 20"</span><span class="op">,</span> <span class="dt">dx</span><span class="op">:</span> <span class="dv">40</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#666"</span>})<span class="op">,</span></span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(ddCurve<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"p"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"mse"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"crimson"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(ddCurve<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"p"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"mse"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"crimson"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="fl">2.5</span>})</span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>Read it left to right:</p>
+<ol type="1">
+<li><strong>First descent:</strong> more features help, as usual.</li>
+<li><strong>The spike at <span class="math inline">\(p = n\)</span>:</strong> with exactly as many features as dots, there’s <em>only one</em> curve through every point. It’s forced to contort itself to hit the noise. This is where the classical U-curve lives, and it’s at its worst.</li>
+<li><strong>Second descent:</strong> past <span class="math inline">\(p = n\)</span>, test error <strong>falls again</strong>, all the way back down to the level of the best small model, even though every one of these big models fits all 20 noisy dots exactly.</li>
+</ol>
+<p>(The curve shows the median over 15 different random sets of 20 dots. The spike is capped so it fits on the chart. In reality it goes much higher.)</p>
+<p>That’s <strong>double descent</strong>. See it in the fitted curve:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb5" data-startfrom="148" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 147;"><span id="cb5-148"><a href="#cb5-148" aria-hidden="true" tabindex="-1"></a>viewof pSel <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">select</span>([<span class="dv">8</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">1000</span>]<span class="op">,</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Number of features p"</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">20</span><span class="op">,</span> <span class="dt">format</span><span class="op">:</span> p <span class="kw">=&gt;</span> p <span class="op">===</span> <span class="dv">20</span> <span class="op">?</span> <span class="st">"20 (= n)"</span> <span class="op">:</span> <span class="bu">String</span>(p)})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb6" data-startfrom="153" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 152;"><span id="cb6-153"><a href="#cb6-153" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb6-154"><a href="#cb6-154" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> w <span class="op">=</span> <span class="fu">fit</span>(<span class="fu">legendre</span>(dd<span class="op">.</span><span class="at">train</span><span class="op">.</span><span class="at">x</span><span class="op">,</span> pSel)<span class="op">,</span> dd<span class="op">.</span><span class="at">train</span><span class="op">.</span><span class="at">y</span><span class="op">,</span> <span class="fl">1e-12</span>)<span class="op">;</span></span>
+<span id="cb6-155"><a href="#cb6-155" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> grid <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="op">-</span><span class="dv">1</span><span class="op">,</span> <span class="fl">1.0001</span><span class="op">,</span> <span class="fl">0.005</span>)<span class="op">;</span></span>
+<span id="cb6-156"><a href="#cb6-156" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> yhat <span class="op">=</span> <span class="fu">predict</span>(<span class="fu">legendre</span>(grid<span class="op">,</span> pSel)<span class="op">,</span> w)<span class="op">;</span></span>
+<span id="cb6-157"><a href="#cb6-157" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb6-158"><a href="#cb6-158" aria-hidden="true" tabindex="-1"></a>    <span class="dt">height</span><span class="op">:</span> <span class="dv">300</span><span class="op">,</span></span>
+<span id="cb6-159"><a href="#cb6-159" aria-hidden="true" tabindex="-1"></a>    <span class="dt">x</span><span class="op">:</span> {<span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="dv">1</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"x"</span>}<span class="op">,</span></span>
+<span id="cb6-160"><a href="#cb6-160" aria-hidden="true" tabindex="-1"></a>    <span class="dt">y</span><span class="op">:</span> {<span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="fl">2.5</span><span class="op">,</span> <span class="fl">2.5</span>]<span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb6-161"><a href="#cb6-161" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb6-162"><a href="#cb6-162" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">line</span>(grid<span class="op">.</span><span class="fu">map</span>(x <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="fu">truth</span>(x)}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#bbb"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb6-163"><a href="#cb6-163" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">line</span>(grid<span class="op">.</span><span class="fu">map</span>((x<span class="op">,</span> i) <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">-</span><span class="dv">3</span><span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">3</span><span class="op">,</span> yhat[i]))}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"steelblue"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb6-164"><a href="#cb6-164" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">dot</span>(dd<span class="op">.</span><span class="at">train</span><span class="op">.</span><span class="at">x</span><span class="op">.</span><span class="fu">map</span>((x<span class="op">,</span> i) <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> dd<span class="op">.</span><span class="at">train</span><span class="op">.</span><span class="at">y</span>[i]}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">4</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"black"</span>})</span>
+<span id="cb6-165"><a href="#cb6-165" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb6-166"><a href="#cb6-166" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb6-167"><a href="#cb6-167" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-6" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>At <span class="math inline">\(p = 20\)</span> the curve has to thread every dot with no room to spare, so it shoots off wildly between them. At <span class="math inline">\(p = 1{,}000\)</span> it <em>still</em> passes through every dot, yet it’s calm in between and close to the true wave.</p>
+<h2 id="why-does-this-happen">Why does this happen?</h2>
+<p>With many more features than dots, the model has an enormous menu of curves that fit the data perfectly. Choosing the <strong>smallest-weight</strong> one acts like a built-in preference for the <em>simplest</em> perfect fit. With more features, there’s more room to find a perfect fit that is also smooth, so the noise gets spread thinly across many directions instead of concentrated into wild swings.</p>
+<p>The full theory is still an active research area, spanning statistics, machine learning, and random matrix theory. The phenomenon was given its name and studied systematically by Belkin and coauthors in 2019, and it has since been observed in deep neural networks, decision-tree ensembles, and plain linear regression.</p>
+<h2 id="the-takeaway">The takeaway</h2>
+<p>The classical rule, “more parameters means more overfitting,” is only half the story. Past the point where a model can memorize its data, being <em>bigger</em> can make it generalize <em>better</em>. That’s one piece of why today’s giant neural networks work at all.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb7" data-startfrom="186" data-source-offset="-33"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 185;"><span id="cb7-186"><a href="#cb7-186" aria-hidden="true" tabindex="-1"></a>truth <span class="op">=</span> x <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sin</span>(<span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">*</span> x)</span>
+<span id="cb7-187"><a href="#cb7-187" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> seed <span class="kw">=&gt;</span> { <span class="kw">let</span> s <span class="op">=</span> seed <span class="op">&gt;&gt;&gt;</span> <span class="dv">0</span><span class="op">;</span> <span class="cf">return</span> () <span class="kw">=&gt;</span> ((s <span class="op">=</span> (<span class="dv">1664525</span> <span class="op">*</span> s <span class="op">+</span> <span class="dv">1013904223</span>) <span class="op">&gt;&gt;&gt;</span> <span class="dv">0</span>) <span class="op">/</span> <span class="dv">4294967296</span>)<span class="op">;</span> }</span>
+<span id="cb7-188"><a href="#cb7-188" aria-hidden="true" tabindex="-1"></a>gauss <span class="op">=</span> r <span class="kw">=&gt;</span> { <span class="kw">const</span> u <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="fu">r</span>()<span class="op">,</span> <span class="fl">1e-12</span>)<span class="op">,</span> v <span class="op">=</span> <span class="fu">r</span>()<span class="op">;</span> <span class="cf">return</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(<span class="op">-</span><span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log</span>(u)) <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">cos</span>(<span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">*</span> v)<span class="op">;</span> }</span>
+<span id="cb7-189"><a href="#cb7-189" aria-hidden="true" tabindex="-1"></a>makeData <span class="op">=</span> (n<span class="op">,</span> seed<span class="op">,</span> noise) <span class="kw">=&gt;</span> {</span>
+<span id="cb7-190"><a href="#cb7-190" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> r <span class="op">=</span> <span class="fu">rng</span>(seed)<span class="op">;</span></span>
+<span id="cb7-191"><a href="#cb7-191" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">5</span><span class="op">;</span> i<span class="op">++</span>) <span class="fu">r</span>()<span class="op">;</span></span>
+<span id="cb7-192"><a href="#cb7-192" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> x <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(n)<span class="op">.</span><span class="fu">map</span>(() <span class="kw">=&gt;</span> <span class="dv">2</span> <span class="op">*</span> <span class="fu">r</span>() <span class="op">-</span> <span class="dv">1</span>)<span class="op">;</span></span>
+<span id="cb7-193"><a href="#cb7-193" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> x<span class="op">.</span><span class="fu">map</span>(t <span class="kw">=&gt;</span> <span class="fu">truth</span>(t) <span class="op">+</span> noise <span class="op">*</span> <span class="fu">gauss</span>(r))}<span class="op">;</span></span>
+<span id="cb7-194"><a href="#cb7-194" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-195"><a href="#cb7-195" aria-hidden="true" tabindex="-1"></a>train <span class="op">=</span> <span class="fu">makeData</span>(<span class="dv">15</span><span class="op">,</span> <span class="dv">7</span><span class="op">,</span> <span class="fl">0.3</span>)</span>
+<span id="cb7-196"><a href="#cb7-196" aria-hidden="true" tabindex="-1"></a>test <span class="op">=</span> <span class="fu">makeData</span>(<span class="dv">400</span><span class="op">,</span> <span class="dv">999</span><span class="op">,</span> <span class="fl">0.3</span>)</span>
+<span id="cb7-197"><a href="#cb7-197" aria-hidden="true" tabindex="-1"></a>dd <span class="op">=</span> ({<span class="dt">train</span><span class="op">:</span> <span class="fu">makeData</span>(<span class="dv">20</span><span class="op">,</span> <span class="dv">50</span><span class="op">,</span> <span class="fl">0.3</span>)<span class="op">,</span> <span class="dt">test</span><span class="op">:</span> <span class="fu">makeData</span>(<span class="dv">400</span><span class="op">,</span> <span class="dv">999</span><span class="op">,</span> <span class="fl">0.3</span>)})</span>
+<span id="cb7-198"><a href="#cb7-198" aria-hidden="true" tabindex="-1"></a><span class="co">// Legendre polynomials P_0 ... P_{p-1}</span></span>
+<span id="cb7-199"><a href="#cb7-199" aria-hidden="true" tabindex="-1"></a>legendre <span class="op">=</span> (xs<span class="op">,</span> p) <span class="kw">=&gt;</span> xs<span class="op">.</span><span class="fu">map</span>(x <span class="kw">=&gt;</span> {</span>
+<span id="cb7-200"><a href="#cb7-200" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> P <span class="op">=</span> [<span class="dv">1</span>]<span class="op">;</span></span>
+<span id="cb7-201"><a href="#cb7-201" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (p <span class="op">&gt;</span> <span class="dv">1</span>) P<span class="op">.</span><span class="fu">push</span>(x)<span class="op">;</span></span>
+<span id="cb7-202"><a href="#cb7-202" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> k <span class="op">&lt;</span> p <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> k<span class="op">++</span>) P<span class="op">.</span><span class="fu">push</span>(((<span class="dv">2</span> <span class="op">*</span> k <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> x <span class="op">*</span> P[k] <span class="op">-</span> k <span class="op">*</span> P[k <span class="op">-</span> <span class="dv">1</span>]) <span class="op">/</span> (k <span class="op">+</span> <span class="dv">1</span>))<span class="op">;</span></span>
+<span id="cb7-203"><a href="#cb7-203" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> P<span class="op">.</span><span class="fu">slice</span>(<span class="dv">0</span><span class="op">,</span> p)<span class="op">;</span></span>
+<span id="cb7-204"><a href="#cb7-204" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb7-205"><a href="#cb7-205" aria-hidden="true" tabindex="-1"></a>polyFeatures <span class="op">=</span> (xs<span class="op">,</span> d) <span class="kw">=&gt;</span> <span class="fu">legendre</span>(xs<span class="op">,</span> d <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb7-206"><a href="#cb7-206" aria-hidden="true" tabindex="-1"></a>solve <span class="op">=</span> (M<span class="op">,</span> v) <span class="kw">=&gt;</span> {</span>
+<span id="cb7-207"><a href="#cb7-207" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> n <span class="op">=</span> v<span class="op">.</span><span class="at">length</span><span class="op">,</span> A <span class="op">=</span> M<span class="op">.</span><span class="fu">map</span>((row<span class="op">,</span> i) <span class="kw">=&gt;</span> [<span class="op">...</span>row<span class="op">,</span> v[i]])<span class="op">;</span></span>
+<span id="cb7-208"><a href="#cb7-208" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;</span> n<span class="op">;</span> k<span class="op">++</span>) {</span>
+<span id="cb7-209"><a href="#cb7-209" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> piv <span class="op">=</span> k<span class="op">;</span></span>
+<span id="cb7-210"><a href="#cb7-210" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> k <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++</span>) <span class="cf">if</span> (<span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(A[i][k]) <span class="op">&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(A[piv][k])) piv <span class="op">=</span> i<span class="op">;</span></span>
+<span id="cb7-211"><a href="#cb7-211" aria-hidden="true" tabindex="-1"></a>    [A[k]<span class="op">,</span> A[piv]] <span class="op">=</span> [A[piv]<span class="op">,</span> A[k]]<span class="op">;</span></span>
+<span id="cb7-212"><a href="#cb7-212" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> k <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++</span>) {</span>
+<span id="cb7-213"><a href="#cb7-213" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> f <span class="op">=</span> A[i][k] <span class="op">/</span> A[k][k]<span class="op">;</span></span>
+<span id="cb7-214"><a href="#cb7-214" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> k<span class="op">;</span> j <span class="op">&lt;=</span> n<span class="op">;</span> j<span class="op">++</span>) A[i][j] <span class="op">-=</span> f <span class="op">*</span> A[k][j]<span class="op">;</span></span>
+<span id="cb7-215"><a href="#cb7-215" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb7-216"><a href="#cb7-216" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb7-217"><a href="#cb7-217" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> x <span class="op">=</span> <span class="bu">Array</span>(n)<span class="op">.</span><span class="fu">fill</span>(<span class="dv">0</span>)<span class="op">;</span></span>
+<span id="cb7-218"><a href="#cb7-218" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> n <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">;</span> i<span class="op">--</span>) {</span>
+<span id="cb7-219"><a href="#cb7-219" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> s <span class="op">=</span> A[i][n]<span class="op">;</span></span>
+<span id="cb7-220"><a href="#cb7-220" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> j <span class="op">&lt;</span> n<span class="op">;</span> j<span class="op">++</span>) s <span class="op">-=</span> A[i][j] <span class="op">*</span> x[j]<span class="op">;</span></span>
+<span id="cb7-221"><a href="#cb7-221" aria-hidden="true" tabindex="-1"></a>    x[i] <span class="op">=</span> s <span class="op">/</span> A[i][i]<span class="op">;</span></span>
+<span id="cb7-222"><a href="#cb7-222" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb7-223"><a href="#cb7-223" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> x<span class="op">;</span></span>
+<span id="cb7-224"><a href="#cb7-224" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-225"><a href="#cb7-225" aria-hidden="true" tabindex="-1"></a><span class="co">// least squares; minimum-norm solution when there are more features than points</span></span>
+<span id="cb7-226"><a href="#cb7-226" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> (Phi<span class="op">,</span> y<span class="op">,</span> lam) <span class="kw">=&gt;</span> {</span>
+<span id="cb7-227"><a href="#cb7-227" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> n <span class="op">=</span> Phi<span class="op">.</span><span class="at">length</span><span class="op">,</span> p <span class="op">=</span> Phi[<span class="dv">0</span>]<span class="op">.</span><span class="at">length</span><span class="op">;</span></span>
+<span id="cb7-228"><a href="#cb7-228" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (p <span class="op">&lt;=</span> n) {</span>
+<span id="cb7-229"><a href="#cb7-229" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> G <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(p)<span class="op">.</span><span class="fu">map</span>(i <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">range</span>(p)<span class="op">.</span><span class="fu">map</span>(j <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">sum</span>(Phi<span class="op">,</span> row <span class="kw">=&gt;</span> row[i] <span class="op">*</span> row[j]) <span class="op">+</span> (i <span class="op">===</span> j <span class="op">?</span> lam <span class="op">:</span> <span class="dv">0</span>)))<span class="op">;</span></span>
+<span id="cb7-230"><a href="#cb7-230" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> r <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(p)<span class="op">.</span><span class="fu">map</span>(i <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">sum</span>(Phi<span class="op">,</span> (row<span class="op">,</span> k) <span class="kw">=&gt;</span> row[i] <span class="op">*</span> y[k]))<span class="op">;</span></span>
+<span id="cb7-231"><a href="#cb7-231" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">solve</span>(G<span class="op">,</span> r)<span class="op">;</span></span>
+<span id="cb7-232"><a href="#cb7-232" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb7-233"><a href="#cb7-233" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> K <span class="op">=</span> Phi<span class="op">.</span><span class="fu">map</span>((ri<span class="op">,</span> i) <span class="kw">=&gt;</span> Phi<span class="op">.</span><span class="fu">map</span>((rj<span class="op">,</span> j) <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">sum</span>(ri<span class="op">,</span> (v<span class="op">,</span> k) <span class="kw">=&gt;</span> v <span class="op">*</span> rj[k]) <span class="op">+</span> (i <span class="op">===</span> j <span class="op">?</span> lam <span class="op">:</span> <span class="dv">0</span>)))<span class="op">;</span></span>
+<span id="cb7-234"><a href="#cb7-234" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> alpha <span class="op">=</span> <span class="fu">solve</span>(K<span class="op">,</span> y)<span class="op">;</span></span>
+<span id="cb7-235"><a href="#cb7-235" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> d3<span class="op">.</span><span class="fu">range</span>(p)<span class="op">.</span><span class="fu">map</span>(j <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">sum</span>(Phi<span class="op">,</span> (row<span class="op">,</span> i) <span class="kw">=&gt;</span> row[j] <span class="op">*</span> alpha[i]))<span class="op">;</span></span>
+<span id="cb7-236"><a href="#cb7-236" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb7-237"><a href="#cb7-237" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-238"><a href="#cb7-238" aria-hidden="true" tabindex="-1"></a>predict <span class="op">=</span> (Phi<span class="op">,</span> w) <span class="kw">=&gt;</span> Phi<span class="op">.</span><span class="fu">map</span>(row <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">sum</span>(row<span class="op">,</span> (v<span class="op">,</span> j) <span class="kw">=&gt;</span> v <span class="op">*</span> w[j]))</span>
+<span id="cb7-239"><a href="#cb7-239" aria-hidden="true" tabindex="-1"></a>mse <span class="op">=</span> (yh<span class="op">,</span> y) <span class="kw">=&gt;</span> d3<span class="op">.</span><span class="fu">mean</span>(yh<span class="op">,</span> (v<span class="op">,</span> i) <span class="kw">=&gt;</span> (v <span class="op">-</span> y[i]) <span class="op">**</span> <span class="dv">2</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-8" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-9" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-10" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-11" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-12" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-7-13" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBkID0gSW5wdXRzLnJhbmdlKFswLCAxNF0sIHt2YWx1ZTogMywgc3RlcDogMSwgbGFiZWw6IFwiUG9seW5vbWlhbCBkZWdyZWUgKGQpXCJ9KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0yIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoicG9seVBsb3QgPSB7XG4gIGNvbnN0IHcgPSBmaXQocG9seUZlYXR1cmVzKHRyYWluLngsIGQpLCB0cmFpbi55LCAxZS0xMCk7XG4gIGNvbnN0IGdyaWQgPSBkMy5yYW5nZSgtMSwgMS4wMDAxLCAwLjAwNSk7XG4gIGNvbnN0IHloYXQgPSBwcmVkaWN0KHBvbHlGZWF0dXJlcyhncmlkLCBkKSwgdyk7XG4gIHJldHVybiBQbG90LnBsb3Qoe1xuICAgIGhlaWdodDogMzIwLFxuICAgIHg6IHtkb21haW46IFstMSwgMV0sIGxhYmVsOiBcInhcIn0sXG4gICAgeToge2RvbWFpbjogWy0yLjUsIDIuNV0sIGxhYmVsOiBcInlcIiwgZ3JpZDogdHJ1ZX0sXG4gICAgbWFya3M6IFtcbiAgICAgIFBsb3QubGluZShncmlkLm1hcCh4ID0+ICh7eCwgeTogdHJ1dGgoeCl9KSksIHt4OiBcInhcIiwgeTogXCJ5XCIsIHN0cm9rZTogXCIjYmJiXCIsIHN0cm9rZVdpZHRoOiAyfSksXG4gICAgICBQbG90LmxpbmUoZ3JpZC5tYXAoKHgsIGkpID0+ICh7eCwgeTogTWF0aC5tYXgoLTMsIE1hdGgubWluKDMsIHloYXRbaV0pKX0pKSwge3g6IFwieFwiLCB5OiBcInlcIiwgc3Ryb2tlOiBcInN0ZWVsYmx1ZVwiLCBzdHJva2VXaWR0aDogMn0pLFxuICAgICAgUGxvdC5kb3QodHJhaW4ueC5tYXAoKHgsIGkpID0+ICh7eCwgeTogdHJhaW4ueVtpXX0pKSwge3g6IFwieFwiLCB5OiBcInlcIiwgcjogNCwgZmlsbDogXCJibGFja1wifSlcbiAgICBdXG4gIH0pO1xufVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0zIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiZXJyQ3VydmUgPSBkMy5yYW5nZSgwLCAxNSkuZmxhdE1hcChkZWcgPT4ge1xuICBjb25zdCB3ID0gZml0KHBvbHlGZWF0dXJlcyh0cmFpbi54LCBkZWcpLCB0cmFpbi55LCAxZS0xMCk7XG4gIHJldHVybiBbXG4gICAge2RlZywgc2V0OiBcIlRyYWluaW5nIGVycm9yXCIsIG1zZTogbXNlKHByZWRpY3QocG9seUZlYXR1cmVzKHRyYWluLngsIGRlZyksIHcpLCB0cmFpbi55KX0sXG4gICAge2RlZywgc2V0OiBcIlRlc3QgZXJyb3JcIiwgbXNlOiBtc2UocHJlZGljdChwb2x5RmVhdHVyZXModGVzdC54LCBkZWcpLCB3KSwgdGVzdC55KX1cbiAgXTtcbn0pXG5QbG90LnBsb3Qoe1xuICBoZWlnaHQ6IDI4MCxcbiAgeDoge2xhYmVsOiBcIlBvbHlub21pYWwgZGVncmVlXCJ9LFxuICB5OiB7dHlwZTogXCJsb2dcIiwgbGFiZWw6IFwiTVNFIChsb2cgc2NhbGUpXCIsIGdyaWQ6IHRydWV9LFxuICBjb2xvcjoge2xlZ2VuZDogdHJ1ZSwgZG9tYWluOiBbXCJUcmFpbmluZyBlcnJvclwiLCBcIlRlc3QgZXJyb3JcIl0sIHJhbmdlOiBbXCIjOTk5XCIsIFwiY3JpbXNvblwiXX0sXG4gIG1hcmtzOiBbUGxvdC5saW5lKGVyckN1cnZlLCB7eDogXCJkZWdcIiwgeTogXCJtc2VcIiwgc3Ryb2tlOiBcInNldFwiLCBzdHJva2VXaWR0aDogMn0pLCBQbG90LmRvdChlcnJDdXJ2ZSwge3g6IFwiZGVnXCIsIHk6IFwibXNlXCIsIGZpbGw6IFwic2V0XCIsIHI6IDN9KV1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTQiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJkZEN1cnZlID0ge1xuICBjb25zdCBwcyA9IFsuLi5kMy5yYW5nZSgxLCAzMCwgMSksIDMyLCAzNSwgNDAsIDQ1LCA1MCwgNjAsIDcwLCA4MCwgMTAwLCAxMzAsIDE2MCwgMjAwLCAzMDAsIDQwMCwgNjAwLCAxMDAwXTtcbiAgY29uc3QgcmVwcyA9IDE1O1xuICByZXR1cm4gcHMubWFwKHAgPT4ge1xuICAgIGNvbnN0IGVycnMgPSBkMy5yYW5nZShyZXBzKS5tYXAociA9PiB7XG4gICAgICBjb25zdCB0ciA9IG1ha2VEYXRhKDIwLCA1MCArIDcgKiByLCAwLjMpO1xuICAgICAgY29uc3QgdyA9IGZpdChsZWdlbmRyZSh0ci54LCBwKSwgdHIueSwgMWUtMTIpO1xuICAgICAgcmV0dXJuIG1zZShwcmVkaWN0KGxlZ2VuZHJlKGRkLnRlc3QueCwgcCksIHcpLCBkZC50ZXN0LnkpO1xuICAgIH0pO1xuICAgIHJldHVybiB7cCwgbXNlOiBNYXRoLm1pbihkMy5tZWRpYW4oZXJycyksIDFlNil9O1xuICB9KTtcbn1cblBsb3QucGxvdCh7XG4gIGhlaWdodDogMzIwLFxuICB4OiB7dHlwZTogXCJsb2dcIiwgbGFiZWw6IFwiTnVtYmVyIG9mIGZlYXR1cmVzIHAgKGxvZyBzY2FsZSlcIn0sXG4gIHk6IHt0eXBlOiBcImxvZ1wiLCBsYWJlbDogXCJUZXN0IGVycm9yIChsb2cgc2NhbGUpXCIsIGdyaWQ6IHRydWV9LFxuICBtYXJrczogW1xuICAgIFBsb3QucnVsZVgoWzIwXSwge3N0cm9rZTogXCIjOTk5XCIsIHN0cm9rZURhc2hhcnJheTogXCI0LDRcIn0pLFxuICAgIFBsb3QudGV4dChbe3A6IDIwLCBtc2U6IGQzLm1heChkZEN1cnZlLCBkID0+IGQubXNlKX1dLCB7eDogXCJwXCIsIHk6IFwibXNlXCIsIHRleHQ6ICgpID0+IFwicCA9IG4gPSAyMFwiLCBkeDogNDAsIGZpbGw6IFwiIzY2NlwifSksXG4gICAgUGxvdC5saW5lKGRkQ3VydmUsIHt4OiBcInBcIiwgeTogXCJtc2VcIiwgc3Ryb2tlOiBcImNyaW1zb25cIiwgc3Ryb2tlV2lkdGg6IDJ9KSxcbiAgICBQbG90LmRvdChkZEN1cnZlLCB7eDogXCJwXCIsIHk6IFwibXNlXCIsIGZpbGw6IFwiY3JpbXNvblwiLCByOiAyLjV9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC01IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidmlld29mIHBTZWwgPSBJbnB1dHMuc2VsZWN0KFs4LCAyMCwgMTAwMF0sIHtsYWJlbDogXCJOdW1iZXIgb2YgZmVhdHVyZXMgcFwiLCB2YWx1ZTogMjAsIGZvcm1hdDogcCA9PiBwID09PSAyMCA/IFwiMjAgKD0gbilcIiA6IFN0cmluZyhwKX0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTYiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJ7XG4gIGNvbnN0IHcgPSBmaXQobGVnZW5kcmUoZGQudHJhaW4ueCwgcFNlbCksIGRkLnRyYWluLnksIDFlLTEyKTtcbiAgY29uc3QgZ3JpZCA9IGQzLnJhbmdlKC0xLCAxLjAwMDEsIDAuMDA1KTtcbiAgY29uc3QgeWhhdCA9IHByZWRpY3QobGVnZW5kcmUoZ3JpZCwgcFNlbCksIHcpO1xuICByZXR1cm4gUGxvdC5wbG90KHtcbiAgICBoZWlnaHQ6IDMwMCxcbiAgICB4OiB7ZG9tYWluOiBbLTEsIDFdLCBsYWJlbDogXCJ4XCJ9LFxuICAgIHk6IHtkb21haW46IFstMi41LCAyLjVdLCBsYWJlbDogXCJ5XCIsIGdyaWQ6IHRydWV9LFxuICAgIG1hcmtzOiBbXG4gICAgICBQbG90LmxpbmUoZ3JpZC5tYXAoeCA9PiAoe3gsIHk6IHRydXRoKHgpfSkpLCB7eDogXCJ4XCIsIHk6IFwieVwiLCBzdHJva2U6IFwiI2JiYlwiLCBzdHJva2VXaWR0aDogMn0pLFxuICAgICAgUGxvdC5saW5lKGdyaWQubWFwKCh4LCBpKSA9PiAoe3gsIHk6IE1hdGgubWF4KC0zLCBNYXRoLm1pbigzLCB5aGF0W2ldKSl9KSksIHt4OiBcInhcIiwgeTogXCJ5XCIsIHN0cm9rZTogXCJzdGVlbGJsdWVcIiwgc3Ryb2tlV2lkdGg6IDJ9KSxcbiAgICAgIFBsb3QuZG90KGRkLnRyYWluLngubWFwKCh4LCBpKSA9PiAoe3gsIHk6IGRkLnRyYWluLnlbaV19KSksIHt4OiBcInhcIiwgeTogXCJ5XCIsIHI6IDQsIGZpbGw6IFwiYmxhY2tcIn0pXG4gICAgXVxuICB9KTtcbn1cbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNyIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Ii8vIC0tLS0tLS0tLS0gaGVscGVycyAtLS0tLS0tLS0tXG50cnV0aCA9IHggPT4gTWF0aC5zaW4oMiAqIE1hdGguUEkgKiB4KVxucm5nID0gc2VlZCA9PiB7IGxldCBzID0gc2VlZCA+Pj4gMDsgcmV0dXJuICgpID0+ICgocyA9ICgxNjY0NTI1ICogcyArIDEwMTM5MDQyMjMpID4+PiAwKSAvIDQyOTQ5NjcyOTYpOyB9XG5nYXVzcyA9IHIgPT4geyBjb25zdCB1ID0gTWF0aC5tYXgocigpLCAxZS0xMiksIHYgPSByKCk7IHJldHVybiBNYXRoLnNxcnQoLTIgKiBNYXRoLmxvZyh1KSkgKiBNYXRoLmNvcygyICogTWF0aC5QSSAqIHYpOyB9XG5tYWtlRGF0YSA9IChuLCBzZWVkLCBub2lzZSkgPT4ge1xuICBjb25zdCByID0gcm5nKHNlZWQpO1xuICBmb3IgKGxldCBpID0gMDsgaSA8IDU7IGkrKykgcigpO1xuICBjb25zdCB4ID0gZDMucmFuZ2UobikubWFwKCgpID0+IDIgKiByKCkgLSAxKTtcbiAgcmV0dXJuIHt4LCB5OiB4Lm1hcCh0ID0+IHRydXRoKHQpICsgbm9pc2UgKiBnYXVzcyhyKSl9O1xufVxudHJhaW4gPSBtYWtlRGF0YSgxNSwgNywgMC4zKVxudGVzdCA9IG1ha2VEYXRhKDQwMCwgOTk5LCAwLjMpXG5kZCA9ICh7dHJhaW46IG1ha2VEYXRhKDIwLCA1MCwgMC4zKSwgdGVzdDogbWFrZURhdGEoNDAwLCA5OTksIDAuMyl9KVxuLy8gTGVnZW5kcmUgcG9seW5vbWlhbHMgUF8wIC4uLiBQX3twLTF9XG5sZWdlbmRyZSA9ICh4cywgcCkgPT4geHMubWFwKHggPT4ge1xuICBjb25zdCBQID0gWzFdO1xuICBpZiAocCA+IDEpIFAucHVzaCh4KTtcbiAgZm9yIChsZXQgayA9IDE7IGsgPCBwIC0gMTsgaysrKSBQLnB1c2goKCgyICogayArIDEpICogeCAqIFBba10gLSBrICogUFtrIC0gMV0pIC8gKGsgKyAxKSk7XG4gIHJldHVybiBQLnNsaWNlKDAsIHApO1xufSlcbnBvbHlGZWF0dXJlcyA9ICh4cywgZCkgPT4gbGVnZW5kcmUoeHMsIGQgKyAxKVxuc29sdmUgPSAoTSwgdikgPT4ge1xuICBjb25zdCBuID0gdi5sZW5ndGgsIEEgPSBNLm1hcCgocm93LCBpKSA9PiBbLi4ucm93LCB2W2ldXSk7XG4gIGZvciAobGV0IGsgPSAwOyBrIDwgbjsgaysrKSB7XG4gICAgbGV0IHBpdiA9IGs7XG4gICAgZm9yIChsZXQgaSA9IGsgKyAxOyBpIDwgbjsgaSsrKSBpZiAoTWF0aC5hYnMoQVtpXVtrXSkgPiBNYXRoLmFicyhBW3Bpdl1ba10pKSBwaXYgPSBpO1xuICAgIFtBW2tdLCBBW3Bpdl1dID0gW0FbcGl2XSwgQVtrXV07XG4gICAgZm9yIChsZXQgaSA9IGsgKyAxOyBpIDwgbjsgaSsrKSB7XG4gICAgICBjb25zdCBmID0gQVtpXVtrXSAvIEFba11ba107XG4gICAgICBmb3IgKGxldCBqID0gazsgaiA8PSBuOyBqKyspIEFbaV1bal0gLT0gZiAqIEFba11bal07XG4gICAgfVxuICB9XG4gIGNvbnN0IHggPSBBcnJheShuKS5maWxsKDApO1xuICBmb3IgKGxldCBpID0gbiAtIDE7IGkgPj0gMDsgaS0tKSB7XG4gICAgbGV0IHMgPSBBW2ldW25dO1xuICAgIGZvciAobGV0IGogPSBpICsgMTsgaiA8IG47IGorKykgcyAtPSBBW2ldW2pdICogeFtqXTtcbiAgICB4W2ldID0gcyAvIEFbaV1baV07XG4gIH1cbiAgcmV0dXJuIHg7XG59XG4vLyBsZWFzdCBzcXVhcmVzOyBtaW5pbXVtLW5vcm0gc29sdXRpb24gd2hlbiB0aGVyZSBhcmUgbW9yZSBmZWF0dXJlcyB0aGFuIHBvaW50c1xuZml0ID0gKFBoaSwgeSwgbGFtKSA9PiB7XG4gIGNvbnN0IG4gPSBQaGkubGVuZ3RoLCBwID0gUGhpWzBdLmxlbmd0aDtcbiAgaWYgKHAgPD0gbikge1xuICAgIGNvbnN0IEcgPSBkMy5yYW5nZShwKS5tYXAoaSA9PiBkMy5yYW5nZShwKS5tYXAoaiA9PiBkMy5zdW0oUGhpLCByb3cgPT4gcm93W2ldICogcm93W2pdKSArIChpID09PSBqID8gbGFtIDogMCkpKTtcbiAgICBjb25zdCByID0gZDMucmFuZ2UocCkubWFwKGkgPT4gZDMuc3VtKFBoaSwgKHJvdywgaykgPT4gcm93W2ldICogeVtrXSkpO1xuICAgIHJldHVybiBzb2x2ZShHLCByKTtcbiAgfSBlbHNlIHtcbiAgICBjb25zdCBLID0gUGhpLm1hcCgocmksIGkpID0+IFBoaS5tYXAoKHJqLCBqKSA9PiBkMy5zdW0ocmksICh2LCBrKSA9PiB2ICogcmpba10pICsgKGkgPT09IGogPyBsYW0gOiAwKSkpO1xuICAgIGNvbnN0IGFscGhhID0gc29sdmUoSywgeSk7XG4gICAgcmV0dXJuIGQzLnJhbmdlKHApLm1hcChqID0+IGQzLnN1bShQaGksIChyb3csIGkpID0+IHJvd1tqXSAqIGFscGhhW2ldKSk7XG4gIH1cbn1cbnByZWRpY3QgPSAoUGhpLCB3KSA9PiBQaGkubWFwKHJvdyA9PiBkMy5zdW0ocm93LCAodiwgaikgPT4gdiAqIHdbal0pKVxubXNlID0gKHloLCB5KSA9PiBkMy5tZWFuKHloLCAodiwgaSkgPT4gKHYgLSB5W2ldKSAqKiAyKVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdkJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ3BTZWwnKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../topics";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+
+
+
+
+</body></html>

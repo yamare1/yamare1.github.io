@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<link href="./favicon.svg" rel="icon" type="image/svg+xml">
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<section id="yonathan-amare" class="home">
+<h1>Yonathan Amare</h1>
+<svg id="harmo" width="220" height="80" viewbox="-110 -40 220 80" style="display:block;margin:0 auto 0.5rem;">
+  <title>A harmonograph: two decaying pendulums drawing together.</title>
+</svg>
+<script>
+(function () {
+  const svg = document.getElementById("harmo");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor");
+  p.setAttribute("stroke-width", "0.6"); p.style.transition = "opacity 2s";
+  svg.appendChild(p);
+  const ratios = [[2, 3], [3, 4], [3, 2], [1, 2], [4, 3], [2, 1]];
+  let P, t, d, timer;
+  function start() {
+    const [a, b] = ratios[Math.floor(Math.random() * ratios.length)];
+    const j = () => (Math.random() - 0.5) * 0.02;
+    P = {f1: a + j(), f2: b + j(), f3: b + j(), f4: a + j(),
+         p1: Math.random() * 6.28, p2: Math.random() * 6.28, p3: Math.random() * 6.28, p4: Math.random() * 6.28,
+         k: 0.012 + Math.random() * 0.006};
+    t = 0; d = ""; p.setAttribute("d", ""); p.setAttribute("opacity", 0.5);
+    timer = setInterval(step, 30);
+  }
+  function pt(t) {
+    const e = Math.exp(-P.k * t);
+    const x = 50 * e * (Math.sin(P.f1 * t + P.p1) + Math.sin(P.f2 * t + P.p2)) / 2 * 2;
+    const y = 18 * e * (Math.sin(P.f3 * t + P.p3) + Math.sin(P.f4 * t + P.p4)) / 2 * 2;
+    return x.toFixed(2) + "," + y.toFixed(2);
+  }
+  function step() {
+    for (let i = 0; i < 3; i++) { d += (d ? "L" : "M") + pt(t); t += 0.05; }
+    p.setAttribute("d", d);
+    if (t > 200) {
+      clearInterval(timer);
+      setTimeout(() => { p.setAttribute("opacity", 0); setTimeout(start, 2200); }, 3000);
+    }
+  }
+  start();
+})();
+</script>
+<p><a href="./interesting.html">Interesting things, explained simply</a></p>
+
+</section>
+
+
+
+
+
+</body></html>

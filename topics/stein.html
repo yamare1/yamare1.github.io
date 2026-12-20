@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Stein’s paradox – Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<p><a href="../index.html">Home</a> · <a href="../interesting.html">Back</a></p>
+<h2 id="make-a-guess-first">Make a guess first</h2>
+<p>You want to estimate three completely unrelated things:</p>
+<ol type="1">
+<li>the average height of giraffes at the San Diego Zoo,</li>
+<li>the average price of coffee in Paris,</li>
+<li>the average number of goals per game in a soccer league.</li>
+</ol>
+<p>For each one, you have a single noisy measurement. Which approach gives you the smallest total error?</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb1" data-startfrom="18" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 17;"><span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>viewof guess <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">radio</span>([</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">"A. Use each measurement on its own"</span><span class="op">,</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">"B. Pull all three measurements a bit toward zero, by an amount based on all three together"</span><span class="op">,</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">"It doesn't matter, they're unrelated"</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>]<span class="op">,</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Your guess"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb2" data-startfrom="27" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 26;"><span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>guess <span class="op">===</span> <span class="kw">null</span> <span class="op">?</span> <span class="fu">md</span><span class="vs">`*Pick an answer to continue.*`</span> <span class="op">:</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>guess<span class="op">.</span><span class="fu">startsWith</span>(<span class="st">"B"</span>) <span class="op">?</span> <span class="fu">md</span><span class="vs">`**B is right**, as long as there are at least three things. The rest of this page shows why.`</span> <span class="op">:</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`**Most people pick that.** It's wrong once you're estimating three or more things at once. The rest of this page shows why.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>This is <strong>Stein’s paradox</strong>, published by Charles Stein in 1956. It surprised statisticians, because option A was considered the standard approach.</p>
+<h2 id="the-setup">The setup</h2>
+<p>Say you’re estimating <span class="math inline">\(d\)</span> unknown numbers, <span class="math inline">\(\theta_1, \theta_2, \ldots, \theta_d\)</span>. (The Greek letter <span class="math inline">\(\theta\)</span>, “theta,” is the standard name for an unknown quantity.) For each one, you get one measurement with some random noise:</p>
+<p><span class="math display">\[
+X_i = \theta_i + \varepsilon_i ,
+\]</span></p>
+<p>where the noise <span class="math inline">\(\varepsilon_i\)</span> (“epsilon”) follows a standard bell curve, with average 0 and typical size 1, independently for each <span class="math inline">\(i\)</span>.</p>
+<p><strong>Option A</strong>, the obvious estimate, is just <span class="math inline">\(\hat\theta_i = X_i\)</span>: use each measurement as is. (The hat on <span class="math inline">\(\hat\theta\)</span> means “our estimate of <span class="math inline">\(\theta\)</span>.”)</p>
+<p>We score an estimate by its <strong>total squared error</strong>:</p>
+<p><span class="math display">\[
+\text{error} = \sum_{i=1}^{d} (\hat\theta_i - \theta_i)^2 .
+\]</span></p>
+<p>For option A, each term is just the noise squared, <span class="math inline">\(\varepsilon_i^2\)</span>, which averages 1. So its average total error is exactly <span class="math inline">\(d\)</span>.</p>
+<h2 id="the-jamesstein-estimator">The James–Stein estimator</h2>
+<p><strong>Option B</strong> takes every measurement and shrinks it toward zero by the same factor:</p>
+<p><span class="math display">\[
+\hat\theta_i^{\,\text{JS}} = \left(1 - \frac{d-2}{\|X\|^2}\right) X_i,
+\qquad \|X\|^2 = X_1^2 + X_2^2 + \cdots + X_d^2 .
+\]</span></p>
+<p>Here <span class="math inline">\(\|X\|^2\)</span> is the sum of all the squared measurements. The shrink factor depends on all of them together. If the measurements are small overall, they’re probably mostly noise, so it shrinks a lot. If they’re large overall, it shrinks only a little.</p>
+<p>Here’s the theorem (James and Stein, 1961): <strong>whenever <span class="math inline">\(d \ge 3\)</span>, option B has a smaller average total error than option A, no matter what the true <span class="math inline">\(\theta\)</span>’s are.</strong></p>
+<h2 id="test-it">Test it</h2>
+<p>Below, the true values <span class="math inline">\(\theta_i\)</span> are random numbers. We add noise, apply both estimators, and repeat 2,000 times.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb3" data-startfrom="74" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 73;"><span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>viewof d <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">1</span><span class="op">,</span> <span class="dv">50</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">10</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"How many things you're estimating (d)"</span>})</span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>viewof spread <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">0</span><span class="op">,</span> <span class="dv">5</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="fl">0.25</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"How spread out the true values are"</span>})</span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>viewof rerun <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">button</span>(<span class="st">"Run again"</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-3-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-3-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-3-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb4" data-startfrom="81" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 80;"><span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> {</span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>  rerun<span class="op">;</span></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> g <span class="op">=</span> () <span class="kw">=&gt;</span> { <span class="kw">const</span> u <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>()<span class="op">,</span> <span class="fl">1e-12</span>)<span class="op">,</span> v <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>()<span class="op">;</span> <span class="cf">return</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(<span class="op">-</span><span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log</span>(u)) <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">cos</span>(<span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">*</span> v)<span class="op">;</span> }<span class="op">;</span></span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> T <span class="op">=</span> <span class="dv">2000</span><span class="op">;</span></span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> eA <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> eB <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> t <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> t <span class="op">&lt;</span> T<span class="op">;</span> t<span class="op">++</span>) {</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> th <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(d)<span class="op">.</span><span class="fu">map</span>(() <span class="kw">=&gt;</span> spread <span class="op">*</span> <span class="fu">g</span>())<span class="op">;</span></span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> X <span class="op">=</span> th<span class="op">.</span><span class="fu">map</span>(v <span class="kw">=&gt;</span> v <span class="op">+</span> <span class="fu">g</span>())<span class="op">;</span></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> n2 <span class="op">=</span> d3<span class="op">.</span><span class="fu">sum</span>(X<span class="op">,</span> x <span class="kw">=&gt;</span> x <span class="op">*</span> x)<span class="op">;</span></span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> c <span class="op">=</span> d <span class="op">&gt;=</span> <span class="dv">3</span> <span class="op">?</span> <span class="dv">1</span> <span class="op">-</span> (d <span class="op">-</span> <span class="dv">2</span>) <span class="op">/</span> n2 <span class="op">:</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> d<span class="op">;</span> i<span class="op">++</span>) { eA <span class="op">+=</span> (X[i] <span class="op">-</span> th[i]) <span class="op">**</span> <span class="dv">2</span><span class="op">;</span> eB <span class="op">+=</span> (c <span class="op">*</span> X[i] <span class="op">-</span> th[i]) <span class="op">**</span> <span class="dv">2</span><span class="op">;</span> }</span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> [{<span class="dt">est</span><span class="op">:</span> <span class="st">"A: use each measurement"</span><span class="op">,</span> <span class="dt">err</span><span class="op">:</span> eA <span class="op">/</span> T}<span class="op">,</span> {<span class="dt">est</span><span class="op">:</span> <span class="st">"B: James–Stein"</span><span class="op">,</span> <span class="dt">err</span><span class="op">:</span> eB <span class="op">/</span> T}]<span class="op">;</span></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">200</span><span class="op">,</span></span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">170</span><span class="op">,</span></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Average total squared error"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="kw">null</span>}<span class="op">,</span></span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">barX</span>(res<span class="op">,</span> {<span class="dt">y</span><span class="op">:</span> <span class="st">"est"</span><span class="op">,</span> <span class="dt">x</span><span class="op">:</span> <span class="st">"err"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">est</span><span class="op">.</span><span class="fu">startsWith</span>(<span class="st">"A"</span>) <span class="op">?</span> <span class="st">"#999"</span> <span class="op">:</span> <span class="st">"crimson"</span>})<span class="op">,</span> Plot<span class="op">.</span><span class="fu">ruleX</span>([<span class="dv">0</span>])]</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb5" data-startfrom="105" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 104;"><span id="cb5-105"><a href="#cb5-105" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`With **</span><span class="sc">${</span>d<span class="sc">}</span><span class="vs">** things to estimate, James–Stein cuts the total error by **</span><span class="sc">${</span>(<span class="dv">100</span> <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> res[<span class="dv">1</span>]<span class="op">.</span><span class="at">err</span> <span class="op">/</span> res[<span class="dv">0</span>]<span class="op">.</span><span class="at">err</span>))<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">1</span>)<span class="sc">}</span><span class="vs">%**.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-5" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>Try these:</p>
+<ul>
+<li>Set <span class="math inline">\(d\)</span> to 1 or 2: the advantage disappears. (For <span class="math inline">\(d \le 2\)</span> the formula doesn’t shrink anything, so B is the same as A.)</li>
+<li>Push the spread to 0, so all true values are near zero: James–Stein wins big.</li>
+<li>Push the spread up to 5: it still wins, just by less. It never loses on average.</li>
+</ul>
+<h2 id="why-it-works">Why it works</h2>
+<p>The obvious estimate has a hidden bias in its <em>size</em>. Because <span class="math inline">\(X_i = \theta_i + \varepsilon_i\)</span>, the sum of squares is on average</p>
+<p><span class="math display">\[
+\mathbb{E}\,\|X\|^2 = \|\theta\|^2 + d ,
+\]</span></p>
+<p>where <span class="math inline">\(\mathbb{E}\)</span> means “on average.” The noise adds about <span class="math inline">\(1\)</span> per coordinate, so the collection of measurements is systematically <strong>too far from zero</strong>. Shrinking pulls it back in. The factor <span class="math inline">\(1 - \tfrac{d-2}{\|X\|^2}\)</span> estimates how much of the size is noise, using every coordinate as evidence.</p>
+<p>Stein proved the gain exactly. Using a neat identity called <strong>Stein’s lemma</strong>, the average error of the James–Stein estimator works out to</p>
+<p><span class="math display">\[
+\mathbb{E}\,[\text{error}_{\text{JS}}] \;=\; d \;-\; (d-2)^2\, \mathbb{E}\!\left[\frac{1}{\|X\|^2}\right],
+\]</span></p>
+<p>which is less than <span class="math inline">\(d\)</span>, option A’s error, whenever <span class="math inline">\(d \ge 3\)</span>.</p>
+<p>Why three and not two? It comes from geometry: in three or more dimensions, there’s “enough room” that a random point tends to sit far from the origin, so shrinking pays off reliably. A random walk shows the same split: in one or two dimensions it keeps returning to where it started, and in three or more it drifts away for good.</p>
+<h2 id="the-catch-its-about-the-total">The catch: it’s about the total</h2>
+<p>James–Stein beats option A on the <strong>total</strong> error across all <span class="math inline">\(d\)</span> things. It can do worse on any <em>single</em> one. If you only care about the coffee price, just use the coffee measurement. The paradox is that the giraffes “help” estimate coffee only in the sense that the combined error is lower.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<ul>
+<li><strong>Statistics:</strong> it launched <strong>shrinkage</strong> and <strong>empirical Bayes</strong> methods, which borrow strength across many similar estimates. In a famous 1975 example, Efron and Morris used it to predict baseball batting averages for the rest of a season far better than each player’s own early-season average.</li>
+<li><strong>Machine learning:</strong> ridge regression, weight decay, and other <strong>regularization</strong> methods all shrink estimates toward zero. They work for the same underlying reason.</li>
+<li><strong>Finance:</strong> estimating many stocks’ expected returns or a large covariance matrix is notoriously noisy, and shrinkage estimators are standard tools for it.</li>
+</ul>
+<h2 id="the-takeaway">The takeaway</h2>
+<p>When you estimate many things at once, estimating each one separately is beaten by shrinking all of them a little, using information from the whole group.</p>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBndWVzcyA9IElucHV0cy5yYWRpbyhbXG4gIFwiQS4gVXNlIGVhY2ggbWVhc3VyZW1lbnQgb24gaXRzIG93blwiLFxuICBcIkIuIFB1bGwgYWxsIHRocmVlIG1lYXN1cmVtZW50cyBhIGJpdCB0b3dhcmQgemVybywgYnkgYW4gYW1vdW50IGJhc2VkIG9uIGFsbCB0aHJlZSB0b2dldGhlclwiLFxuICBcIkl0IGRvZXNuJ3QgbWF0dGVyLCB0aGV5J3JlIHVucmVsYXRlZFwiXG5dLCB7bGFiZWw6IFwiWW91ciBndWVzc1wifSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Imd1ZXNzID09PSBudWxsID8gbWRgKlBpY2sgYW4gYW5zd2VyIHRvIGNvbnRpbnVlLipgIDpcbmd1ZXNzLnN0YXJ0c1dpdGgoXCJCXCIpID8gbWRgKipCIGlzIHJpZ2h0KiosIGFzIGxvbmcgYXMgdGhlcmUgYXJlIGF0IGxlYXN0IHRocmVlIHRoaW5ncy4gVGhlIHJlc3Qgb2YgdGhpcyBwYWdlIHNob3dzIHdoeS5gIDpcbm1kYCoqTW9zdCBwZW9wbGUgcGljayB0aGF0LioqIEl0J3Mgd3Jvbmcgb25jZSB5b3UncmUgZXN0aW1hdGluZyB0aHJlZSBvciBtb3JlIHRoaW5ncyBhdCBvbmNlLiBUaGUgcmVzdCBvZiB0aGlzIHBhZ2Ugc2hvd3Mgd2h5LmBcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMyIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBkID0gSW5wdXRzLnJhbmdlKFsxLCA1MF0sIHt2YWx1ZTogMTAsIHN0ZXA6IDEsIGxhYmVsOiBcIkhvdyBtYW55IHRoaW5ncyB5b3UncmUgZXN0aW1hdGluZyAoZClcIn0pXG52aWV3b2Ygc3ByZWFkID0gSW5wdXRzLnJhbmdlKFswLCA1XSwge3ZhbHVlOiAxLCBzdGVwOiAwLjI1LCBsYWJlbDogXCJIb3cgc3ByZWFkIG91dCB0aGUgdHJ1ZSB2YWx1ZXMgYXJlXCJ9KVxudmlld29mIHJlcnVuID0gSW5wdXRzLmJ1dHRvbihcIlJ1biBhZ2FpblwiKVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC00IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoicmVzID0ge1xuICByZXJ1bjtcbiAgY29uc3QgZyA9ICgpID0+IHsgY29uc3QgdSA9IE1hdGgubWF4KE1hdGgucmFuZG9tKCksIDFlLTEyKSwgdiA9IE1hdGgucmFuZG9tKCk7IHJldHVybiBNYXRoLnNxcnQoLTIgKiBNYXRoLmxvZyh1KSkgKiBNYXRoLmNvcygyICogTWF0aC5QSSAqIHYpOyB9O1xuICBjb25zdCBUID0gMjAwMDtcbiAgbGV0IGVBID0gMCwgZUIgPSAwO1xuICBmb3IgKGxldCB0ID0gMDsgdCA8IFQ7IHQrKykge1xuICAgIGNvbnN0IHRoID0gZDMucmFuZ2UoZCkubWFwKCgpID0+IHNwcmVhZCAqIGcoKSk7XG4gICAgY29uc3QgWCA9IHRoLm1hcCh2ID0+IHYgKyBnKCkpO1xuICAgIGNvbnN0IG4yID0gZDMuc3VtKFgsIHggPT4geCAqIHgpO1xuICAgIGNvbnN0IGMgPSBkID49IDMgPyAxIC0gKGQgLSAyKSAvIG4yIDogMTtcbiAgICBmb3IgKGxldCBpID0gMDsgaSA8IGQ7IGkrKykgeyBlQSArPSAoWFtpXSAtIHRoW2ldKSAqKiAyOyBlQiArPSAoYyAqIFhbaV0gLSB0aFtpXSkgKiogMjsgfVxuICB9XG4gIHJldHVybiBbe2VzdDogXCJBOiB1c2UgZWFjaCBtZWFzdXJlbWVudFwiLCBlcnI6IGVBIC8gVH0sIHtlc3Q6IFwiQjogSmFtZXPigJNTdGVpblwiLCBlcnI6IGVCIC8gVH1dO1xufVxuUGxvdC5wbG90KHtcbiAgaGVpZ2h0OiAyMDAsXG4gIG1hcmdpbkxlZnQ6IDE3MCxcbiAgeDoge2xhYmVsOiBcIkF2ZXJhZ2UgdG90YWwgc3F1YXJlZCBlcnJvclwiLCBncmlkOiB0cnVlfSxcbiAgeToge2xhYmVsOiBudWxsfSxcbiAgbWFya3M6IFtQbG90LmJhclgocmVzLCB7eTogXCJlc3RcIiwgeDogXCJlcnJcIiwgZmlsbDogZCA9PiBkLmVzdC5zdGFydHNXaXRoKFwiQVwiKSA/IFwiIzk5OVwiIDogXCJjcmltc29uXCJ9KSwgUGxvdC5ydWxlWChbMF0pXVxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Im1kYFdpdGggKioke2R9KiogdGhpbmdzIHRvIGVzdGltYXRlLCBKYW1lc+KAk1N0ZWluIGN1dHMgdGhlIHRvdGFsIGVycm9yIGJ5ICoqJHsoMTAwICogKDEgLSByZXNbMV0uZXJyIC8gcmVzWzBdLmVycikpLnRvRml4ZWQoMSl9JSoqLmBcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnZ3Vlc3MnKSJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnZCcpIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdzcHJlYWQnKSJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgncmVydW4nKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../topics";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+
+
+
+
+</body></html>

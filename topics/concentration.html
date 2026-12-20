@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>In high dimensions, the orange is all peel – Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<p><a href="../index.html">Home</a> · <a href="../interesting.html">Back</a></p>
+<h2 id="peeling-an-orange">Peeling an orange</h2>
+<p>Picture an orange whose peel makes up the outer 10% of its radius. How much of the orange is peel?</p>
+<p>Volume grows like the radius cubed. If the full orange has radius <span class="math inline">\(1\)</span>, the inside without the peel has radius <span class="math inline">\(0.9\)</span>, so the fraction of the volume that’s fruit is <span class="math inline">\(0.9^3 \approx 0.73\)</span>. The peel is the rest:</p>
+<p><span class="math display">\[
+\text{peel fraction} = 1 - 0.9^3 \approx 0.27 .
+\]</span></p>
+<p>About a quarter of the orange is peel.</p>
+<p>Now imagine an orange in <span class="math inline">\(d\)</span> dimensions. A “dimension” is just a direction you can move in, and data often has many of them. A photo with a million pixels is a point in a million-dimensional space, one direction per pixel. In <span class="math inline">\(d\)</span> dimensions, volume grows like the radius to the <span class="math inline">\(d\)</span>-th power, so</p>
+<p><span class="math display">\[
+\text{peel fraction} = 1 - 0.9^{\,d}.
+\]</span></p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb1" data-startfrom="26" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 25;"><span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>viewof d <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">1</span><span class="op">,</span> <span class="dv">200</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">3</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Dimensions (d)"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb2" data-startfrom="31" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 30;"><span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`In **</span><span class="sc">${</span>d<span class="sc">}</span><span class="vs">** dimension</span><span class="sc">${</span>d <span class="op">===</span> <span class="dv">1</span> <span class="op">?</span> <span class="st">""</span> <span class="op">:</span> <span class="st">"s"</span><span class="sc">}</span><span class="vs">, the peel is **</span><span class="sc">${</span>((<span class="dv">1</span> <span class="op">-</span> <span class="fl">0.9</span> <span class="op">**</span> d) <span class="op">*</span> <span class="dv">100</span>)<span class="op">.</span><span class="fu">toPrecision</span>(<span class="dv">4</span>)<span class="sc">}</span><span class="vs">%** of the orange.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb3" data-startfrom="36" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 35;"><span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Dimensions"</span>}<span class="op">,</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Fraction of volume in the outer 10%"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]}<span class="op">,</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">201</span>)<span class="op">.</span><span class="fu">map</span>(k <span class="kw">=&gt;</span> ({k<span class="op">,</span> <span class="dt">f</span><span class="op">:</span> <span class="dv">1</span> <span class="op">-</span> <span class="fl">0.9</span> <span class="op">**</span> k}))<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"k"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"f"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"darkorange"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>([{<span class="dt">k</span><span class="op">:</span> d<span class="op">,</span> <span class="dt">f</span><span class="op">:</span> <span class="dv">1</span> <span class="op">-</span> <span class="fl">0.9</span> <span class="op">**</span> d}]<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"k"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"f"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">6</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"black"</span>})</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-3" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>At 100 dimensions, over <strong>99.99%</strong> of the orange is peel. Almost nothing is in the middle. That’s the first taste of <strong>concentration of measure</strong>: in high dimensions, almost everything piles up in a thin region, nowhere near where your 3D intuition expects.</p>
+<h2 id="the-ball-that-vanishes">The ball that vanishes</h2>
+<p>Fit a ball snugly inside a box, touching each wall. In 2D that’s a circle in a square, covering about 79% of it. In 3D, a sphere fills about 52% of its cube.</p>
+<p>The volume of a ball of radius 1 in <span class="math inline">\(d\)</span> dimensions has a known formula, which follows the pattern</p>
+<p><span class="math display">\[
+V_d = V_{d-2}\cdot\frac{2\pi}{d}, \qquad V_1 = 2,\;\; V_2 = \pi ,
+\]</span></p>
+<p>while the box around it has volume <span class="math inline">\(2^d\)</span>. Here’s the fraction of the box the ball fills:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb4" data-startfrom="64" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 63;"><span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>ballFrac <span class="op">=</span> {</span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> V <span class="op">=</span> [<span class="kw">null</span><span class="op">,</span> <span class="dv">2</span><span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span>]<span class="op">;</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">3</span><span class="op">;</span> k <span class="op">&lt;=</span> <span class="dv">30</span><span class="op">;</span> k<span class="op">++</span>) V[k] <span class="op">=</span> V[k <span class="op">-</span> <span class="dv">2</span>] <span class="op">*</span> <span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">/</span> k<span class="op">;</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">31</span>)<span class="op">.</span><span class="fu">map</span>(k <span class="kw">=&gt;</span> ({k<span class="op">,</span> <span class="dt">frac</span><span class="op">:</span> V[k] <span class="op">/</span> <span class="dv">2</span> <span class="op">**</span> k}))<span class="op">;</span></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Dimensions"</span>}<span class="op">,</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">"log"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Fraction of the box filled by the ball (log scale)"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">line</span>(ballFrac<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"k"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"frac"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span> Plot<span class="op">.</span><span class="fu">dot</span>(ballFrac<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"k"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"frac"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">3</span>})]</span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>By 10 dimensions, the ball fills about <strong>0.25%</strong> of its box. By 20, about <strong>0.0000025%</strong>. In high dimensions, almost all of a box is in its corners, far from the center.</p>
+<h2 id="everyone-is-the-same-distance-apart">Everyone is the same distance apart</h2>
+<p>Now scatter random points in a <span class="math inline">\(d\)</span>-dimensional box: each coordinate is a random number between 0 and 1. Measure the distance between every pair. In everyday space, some pairs are close and some are far.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb5" data-startfrom="84" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 83;"><span id="cb5-84"><a href="#cb5-84" aria-hidden="true" tabindex="-1"></a>viewof dd <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">select</span>([<span class="dv">2</span><span class="op">,</span> <span class="dv">10</span><span class="op">,</span> <span class="dv">100</span><span class="op">,</span> <span class="dv">1000</span>]<span class="op">,</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Dimensions"</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">2</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb6" data-startfrom="90" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 89;"><span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a>dist <span class="op">=</span> {</span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> N <span class="op">=</span> <span class="dv">150</span><span class="op">;</span></span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> pts <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(N)<span class="op">.</span><span class="fu">map</span>(() <span class="kw">=&gt;</span> <span class="bu">Float64Array</span><span class="op">.</span><span class="fu">from</span>({<span class="dt">length</span><span class="op">:</span> dd}<span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>))<span class="op">;</span></span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> ds <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> N<span class="op">;</span> i<span class="op">++</span>) <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> j <span class="op">&lt;</span> N<span class="op">;</span> j<span class="op">++</span>) {</span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> s <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;</span> dd<span class="op">;</span> k<span class="op">++</span>) { <span class="kw">const</span> t <span class="op">=</span> pts[i][k] <span class="op">-</span> pts[j][k]<span class="op">;</span> s <span class="op">+=</span> t <span class="op">*</span> t<span class="op">;</span> }</span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a>    ds<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(s))<span class="op">;</span></span>
+<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> m <span class="op">=</span> d3<span class="op">.</span><span class="fu">mean</span>(ds)<span class="op">;</span></span>
+<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {<span class="dt">rel</span><span class="op">:</span> ds<span class="op">.</span><span class="fu">map</span>(v <span class="kw">=&gt;</span> v <span class="op">/</span> m)<span class="op">,</span> <span class="dt">min</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">min</span>(ds) <span class="op">/</span> m<span class="op">,</span> <span class="dt">max</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">max</span>(ds) <span class="op">/</span> m}<span class="op">;</span></span>
+<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span></span>
+<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Distance ÷ average distance"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="fl">2.2</span>]}<span class="op">,</span></span>
+<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Number of pairs"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">rectY</span>(dist<span class="op">.</span><span class="at">rel</span><span class="op">,</span> Plot<span class="op">.</span><span class="fu">binX</span>({<span class="dt">y</span><span class="op">:</span> <span class="st">"count"</span>}<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">,</span> <span class="dt">thresholds</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">0</span><span class="op">,</span> <span class="fl">2.21</span><span class="op">,</span> <span class="fl">0.04</span>)<span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"steelblue"</span>}))]</span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-6-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-6-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb7" data-startfrom="111" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 110;"><span id="cb7-111"><a href="#cb7-111" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`The closest pair is **</span><span class="sc">${</span>dist<span class="op">.</span><span class="at">min</span><span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">2</span>)<span class="sc">}</span><span class="vs">×** the average distance and the farthest is **</span><span class="sc">${</span>dist<span class="op">.</span><span class="at">max</span><span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">2</span>)<span class="sc">}</span><span class="vs">×**.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-7" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>In 2D, distances range from nearly zero to about double the average. In 1,000 dimensions, nearly every pair is within a few percent of the average. <strong>Every point is about equally far from every other point.</strong></p>
+<h2 id="why-adding-up-lots-of-small-pieces">Why: adding up lots of small pieces</h2>
+<p>The squared distance between two points <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> adds up one term per dimension:</p>
+<p><span class="math display">\[
+\|X - Y\|^2 = (X_1 - Y_1)^2 + (X_2 - Y_2)^2 + \cdots + (X_d - Y_d)^2 .
+\]</span></p>
+<p>Each term is an independent random number. With a little calculus, each one has average <span class="math inline">\(\tfrac16\)</span> and <strong>variance</strong> <span class="math inline">\(\tfrac{7}{180}\)</span>. (Variance measures how spread out a random number is, and its square root is the <strong>standard deviation</strong>, the typical size of the wobble.)</p>
+<p>When you add <span class="math inline">\(d\)</span> independent pieces:</p>
+<ul>
+<li>the <strong>averages add</strong>, so the total averages <span class="math inline">\(\tfrac{d}{6}\)</span>, growing like <span class="math inline">\(d\)</span>;</li>
+<li>the <strong>variances add</strong>, so the wobble is <span class="math inline">\(\sqrt{\tfrac{7d}{180}}\)</span>, growing only like <span class="math inline">\(\sqrt d\)</span>.</li>
+</ul>
+<p>So the wobble relative to the average shrinks like</p>
+<p><span class="math display">\[
+\frac{\sqrt{7d/180}}{d/6} \;=\; \frac{6\sqrt{7/180}}{\sqrt d} \;\approx\; \frac{1.18}{\sqrt d}.
+\]</span></p>
+<p>At <span class="math inline">\(d = 10{,}000\)</span>, the squared distance typically wobbles by about 1% of its average. This is the same reason a casino’s yearly profit is far more predictable than one spin of the roulette wheel: add up many independent pieces, and the randomness cancels out relative to the total.</p>
+<h2 id="random-directions-are-all-perpendicular">Random directions are all perpendicular</h2>
+<p>One more. Pick two random directions in <span class="math inline">\(d\)</span> dimensions and measure the angle between them:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb8" data-startfrom="145" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 144;"><span id="cb8-145"><a href="#cb8-145" aria-hidden="true" tabindex="-1"></a>viewof da <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">select</span>([<span class="dv">2</span><span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="dv">10</span><span class="op">,</span> <span class="dv">100</span><span class="op">,</span> <span class="dv">1000</span>]<span class="op">,</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Dimensions"</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">3</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-8" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb9" data-startfrom="151" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 150;"><span id="cb9-151"><a href="#cb9-151" aria-hidden="true" tabindex="-1"></a>angles <span class="op">=</span> {</span>
+<span id="cb9-152"><a href="#cb9-152" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> g <span class="op">=</span> () <span class="kw">=&gt;</span> { <span class="kw">const</span> u <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>()<span class="op">,</span> <span class="fl">1e-12</span>)<span class="op">,</span> v <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>()<span class="op">;</span> <span class="cf">return</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(<span class="op">-</span><span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log</span>(u)) <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">cos</span>(<span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">*</span> v)<span class="op">;</span> }<span class="op">;</span></span>
+<span id="cb9-153"><a href="#cb9-153" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> N <span class="op">=</span> <span class="dv">150</span><span class="op">,</span> vs <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(N)<span class="op">.</span><span class="fu">map</span>(() <span class="kw">=&gt;</span> <span class="bu">Float64Array</span><span class="op">.</span><span class="fu">from</span>({<span class="dt">length</span><span class="op">:</span> da}<span class="op">,</span> g))<span class="op">;</span></span>
+<span id="cb9-154"><a href="#cb9-154" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> out <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb9-155"><a href="#cb9-155" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> N<span class="op">;</span> i<span class="op">++</span>) <span class="cf">for</span> (<span class="kw">let</span> j <span class="op">=</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">;</span> j <span class="op">&lt;</span> N<span class="op">;</span> j<span class="op">++</span>) {</span>
+<span id="cb9-156"><a href="#cb9-156" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> dot <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> a <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> b <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb9-157"><a href="#cb9-157" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;</span> da<span class="op">;</span> k<span class="op">++</span>) { dot <span class="op">+=</span> vs[i][k] <span class="op">*</span> vs[j][k]<span class="op">;</span> a <span class="op">+=</span> vs[i][k] <span class="op">**</span> <span class="dv">2</span><span class="op">;</span> b <span class="op">+=</span> vs[j][k] <span class="op">**</span> <span class="dv">2</span><span class="op">;</span> }</span>
+<span id="cb9-158"><a href="#cb9-158" aria-hidden="true" tabindex="-1"></a>    out<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">acos</span>(dot <span class="op">/</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(a <span class="op">*</span> b)) <span class="op">*</span> <span class="dv">180</span> <span class="op">/</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span>)<span class="op">;</span></span>
+<span id="cb9-159"><a href="#cb9-159" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb9-160"><a href="#cb9-160" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> out<span class="op">;</span></span>
+<span id="cb9-161"><a href="#cb9-161" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-162"><a href="#cb9-162" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb9-163"><a href="#cb9-163" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span></span>
+<span id="cb9-164"><a href="#cb9-164" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Angle between two random directions (degrees)"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">180</span>]}<span class="op">,</span></span>
+<span id="cb9-165"><a href="#cb9-165" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Number of pairs"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb9-166"><a href="#cb9-166" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb9-167"><a href="#cb9-167" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">rectY</span>(angles<span class="op">,</span> Plot<span class="op">.</span><span class="fu">binX</span>({<span class="dt">y</span><span class="op">:</span> <span class="st">"count"</span>}<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">,</span> <span class="dt">thresholds</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">0</span><span class="op">,</span> <span class="dv">181</span><span class="op">,</span> <span class="dv">3</span>)<span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"seagreen"</span>}))<span class="op">,</span></span>
+<span id="cb9-168"><a href="#cb9-168" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([<span class="dv">90</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span>})</span>
+<span id="cb9-169"><a href="#cb9-169" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb9-170"><a href="#cb9-170" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-9-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-9-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>In 3D, random angles spread all over. In 1,000 dimensions, they almost all land within a few degrees of <strong>90°</strong>. Two random directions are nearly perpendicular. The same averaging argument explains it: the dot product is a sum of <span class="math inline">\(d\)</span> random terms that mostly cancel.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<ul>
+<li><strong>Machine learning:</strong> “find the nearest similar example” (nearest neighbors) gets shaky when every example is about equally far away. This is one face of the <strong>curse of dimensionality</strong>.</li>
+<li><strong>Embeddings:</strong> modern AI represents words and images as vectors in hundreds or thousands of dimensions. Because random directions are nearly perpendicular, there’s an enormous amount of room to pack in distinct, nearly independent meanings.</li>
+<li><strong>Statistics and physics:</strong> a sample from a bell-curve-shaped distribution in <span class="math inline">\(d\)</span> dimensions almost always lands on a thin shell at distance about <span class="math inline">\(\sqrt d\)</span> from the center, not near the center where the density is highest. The same phenomenon underlies statistical mechanics, where averages over huge numbers of particles become nearly certain.</li>
+<li><strong>Compression:</strong> you can squash high-dimensional data into far fewer dimensions while keeping all the distances nearly intact. That’s the <strong>Johnson–Lindenstrauss lemma</strong>, and concentration is the engine behind it.</li>
+</ul>
+<h2 id="the-takeaway">The takeaway</h2>
+<p>High-dimensional space isn’t a bigger version of 3D. Volume escapes to the edges, everything is about the same distance apart, and random directions are perpendicular. These all come from one fact: add up many independent small pieces, and the total becomes almost certain.</p>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBkID0gSW5wdXRzLnJhbmdlKFsxLCAyMDBdLCB7dmFsdWU6IDMsIHN0ZXA6IDEsIGxhYmVsOiBcIkRpbWVuc2lvbnMgKGQpXCJ9KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0yIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoibWRgSW4gKioke2R9KiogZGltZW5zaW9uJHtkID09PSAxID8gXCJcIiA6IFwic1wifSwgdGhlIHBlZWwgaXMgKiokeygoMSAtIDAuOSAqKiBkKSAqIDEwMCkudG9QcmVjaXNpb24oNCl9JSoqIG9mIHRoZSBvcmFuZ2UuYFxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0zIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiUGxvdC5wbG90KHtcbiAgaGVpZ2h0OiAyNjAsXG4gIHg6IHtsYWJlbDogXCJEaW1lbnNpb25zXCJ9LFxuICB5OiB7bGFiZWw6IFwiRnJhY3Rpb24gb2Ygdm9sdW1lIGluIHRoZSBvdXRlciAxMCVcIiwgdGlja0Zvcm1hdDogXCIlXCIsIGdyaWQ6IHRydWUsIGRvbWFpbjogWzAsIDFdfSxcbiAgbWFya3M6IFtcbiAgICBQbG90LmxpbmUoZDMucmFuZ2UoMSwgMjAxKS5tYXAoayA9PiAoe2ssIGY6IDEgLSAwLjkgKioga30pKSwge3g6IFwia1wiLCB5OiBcImZcIiwgc3Ryb2tlOiBcImRhcmtvcmFuZ2VcIiwgc3Ryb2tlV2lkdGg6IDJ9KSxcbiAgICBQbG90LmRvdChbe2s6IGQsIGY6IDEgLSAwLjkgKiogZH1dLCB7eDogXCJrXCIsIHk6IFwiZlwiLCByOiA2LCBmaWxsOiBcImJsYWNrXCJ9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC00IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiYmFsbEZyYWMgPSB7XG4gIGNvbnN0IFYgPSBbbnVsbCwgMiwgTWF0aC5QSV07XG4gIGZvciAobGV0IGsgPSAzOyBrIDw9IDMwOyBrKyspIFZba10gPSBWW2sgLSAyXSAqIDIgKiBNYXRoLlBJIC8gaztcbiAgcmV0dXJuIGQzLnJhbmdlKDEsIDMxKS5tYXAoayA9PiAoe2ssIGZyYWM6IFZba10gLyAyICoqIGt9KSk7XG59XG5QbG90LnBsb3Qoe1xuICBoZWlnaHQ6IDI2MCxcbiAgeDoge2xhYmVsOiBcIkRpbWVuc2lvbnNcIn0sXG4gIHk6IHt0eXBlOiBcImxvZ1wiLCBsYWJlbDogXCJGcmFjdGlvbiBvZiB0aGUgYm94IGZpbGxlZCBieSB0aGUgYmFsbCAobG9nIHNjYWxlKVwiLCBncmlkOiB0cnVlfSxcbiAgbWFya3M6IFtQbG90LmxpbmUoYmFsbEZyYWMsIHt4OiBcImtcIiwgeTogXCJmcmFjXCIsIHN0cm9rZVdpZHRoOiAyfSksIFBsb3QuZG90KGJhbGxGcmFjLCB7eDogXCJrXCIsIHk6IFwiZnJhY1wiLCByOiAzfSldXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC01IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidmlld29mIGRkID0gSW5wdXRzLnNlbGVjdChbMiwgMTAsIDEwMCwgMTAwMF0sIHtsYWJlbDogXCJEaW1lbnNpb25zXCIsIHZhbHVlOiAyfSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImRpc3QgPSB7XG4gIGNvbnN0IE4gPSAxNTA7XG4gIGNvbnN0IHB0cyA9IGQzLnJhbmdlKE4pLm1hcCgoKSA9PiBGbG9hdDY0QXJyYXkuZnJvbSh7bGVuZ3RoOiBkZH0sIE1hdGgucmFuZG9tKSk7XG4gIGNvbnN0IGRzID0gW107XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgTjsgaSsrKSBmb3IgKGxldCBqID0gaSArIDE7IGogPCBOOyBqKyspIHtcbiAgICBsZXQgcyA9IDA7XG4gICAgZm9yIChsZXQgayA9IDA7IGsgPCBkZDsgaysrKSB7IGNvbnN0IHQgPSBwdHNbaV1ba10gLSBwdHNbal1ba107IHMgKz0gdCAqIHQ7IH1cbiAgICBkcy5wdXNoKE1hdGguc3FydChzKSk7XG4gIH1cbiAgY29uc3QgbSA9IGQzLm1lYW4oZHMpO1xuICByZXR1cm4ge3JlbDogZHMubWFwKHYgPT4gdiAvIG0pLCBtaW46IGQzLm1pbihkcykgLyBtLCBtYXg6IGQzLm1heChkcykgLyBtfTtcbn1cblBsb3QucGxvdCh7XG4gIGhlaWdodDogMjYwLFxuICB4OiB7bGFiZWw6IFwiRGlzdGFuY2Ugw7cgYXZlcmFnZSBkaXN0YW5jZVwiLCBkb21haW46IFswLCAyLjJdfSxcbiAgeToge2xhYmVsOiBcIk51bWJlciBvZiBwYWlyc1wiLCBncmlkOiB0cnVlfSxcbiAgbWFya3M6IFtQbG90LnJlY3RZKGRpc3QucmVsLCBQbG90LmJpblgoe3k6IFwiY291bnRcIn0sIHt4OiBkID0+IGQsIHRocmVzaG9sZHM6IGQzLnJhbmdlKDAsIDIuMjEsIDAuMDQpLCBmaWxsOiBcInN0ZWVsYmx1ZVwifSkpXVxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNyIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Im1kYFRoZSBjbG9zZXN0IHBhaXIgaXMgKioke2Rpc3QubWluLnRvRml4ZWQoMil9w5cqKiB0aGUgYXZlcmFnZSBkaXN0YW5jZSBhbmQgdGhlIGZhcnRoZXN0IGlzICoqJHtkaXN0Lm1heC50b0ZpeGVkKDIpfcOXKiouYFxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC04IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidmlld29mIGRhID0gSW5wdXRzLnNlbGVjdChbMiwgMywgMTAsIDEwMCwgMTAwMF0sIHtsYWJlbDogXCJEaW1lbnNpb25zXCIsIHZhbHVlOiAzfSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtOSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImFuZ2xlcyA9IHtcbiAgY29uc3QgZyA9ICgpID0+IHsgY29uc3QgdSA9IE1hdGgubWF4KE1hdGgucmFuZG9tKCksIDFlLTEyKSwgdiA9IE1hdGgucmFuZG9tKCk7IHJldHVybiBNYXRoLnNxcnQoLTIgKiBNYXRoLmxvZyh1KSkgKiBNYXRoLmNvcygyICogTWF0aC5QSSAqIHYpOyB9O1xuICBjb25zdCBOID0gMTUwLCB2cyA9IGQzLnJhbmdlKE4pLm1hcCgoKSA9PiBGbG9hdDY0QXJyYXkuZnJvbSh7bGVuZ3RoOiBkYX0sIGcpKTtcbiAgY29uc3Qgb3V0ID0gW107XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgTjsgaSsrKSBmb3IgKGxldCBqID0gaSArIDE7IGogPCBOOyBqKyspIHtcbiAgICBsZXQgZG90ID0gMCwgYSA9IDAsIGIgPSAwO1xuICAgIGZvciAobGV0IGsgPSAwOyBrIDwgZGE7IGsrKykgeyBkb3QgKz0gdnNbaV1ba10gKiB2c1tqXVtrXTsgYSArPSB2c1tpXVtrXSAqKiAyOyBiICs9IHZzW2pdW2tdICoqIDI7IH1cbiAgICBvdXQucHVzaChNYXRoLmFjb3MoZG90IC8gTWF0aC5zcXJ0KGEgKiBiKSkgKiAxODAgLyBNYXRoLlBJKTtcbiAgfVxuICByZXR1cm4gb3V0O1xufVxuUGxvdC5wbG90KHtcbiAgaGVpZ2h0OiAyNjAsXG4gIHg6IHtsYWJlbDogXCJBbmdsZSBiZXR3ZWVuIHR3byByYW5kb20gZGlyZWN0aW9ucyAoZGVncmVlcylcIiwgZG9tYWluOiBbMCwgMTgwXX0sXG4gIHk6IHtsYWJlbDogXCJOdW1iZXIgb2YgcGFpcnNcIiwgZ3JpZDogdHJ1ZX0sXG4gIG1hcmtzOiBbXG4gICAgUGxvdC5yZWN0WShhbmdsZXMsIFBsb3QuYmluWCh7eTogXCJjb3VudFwifSwge3g6IGQgPT4gZCwgdGhyZXNob2xkczogZDMucmFuZ2UoMCwgMTgxLCAzKSwgZmlsbDogXCJzZWFncmVlblwifSkpLFxuICAgIFBsb3QucnVsZVgoWzkwXSwge3N0cm9rZTogXCJibGFja1wiLCBzdHJva2VEYXNoYXJyYXk6IFwiNCw0XCJ9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdkJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ2RkJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ2RhJykifV19
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../topics";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+
+
+
+
+</body></html>
