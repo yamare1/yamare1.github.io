@@ -145,14 +145,16 @@
     if (still) { update(1); g.style.opacity = 1; cap.style.opacity = 0.45; return; }
     update(0);
     requestAnimationFrame(() => { g.style.opacity = 1; cap.style.opacity = 0.45; });
-    const D = 14000, start = performance.now();
+    const D = 14000, FADE = 1200, start = performance.now();
+    let fading = false;
     function frame(now) {
-      update(Math.min(1, (now - start) / (D * 0.8)));
-      if (now - start < D) requestAnimationFrame(frame);
-      else {
-        g.style.opacity = 0; cap.style.opacity = 0;
-        setTimeout(() => { idx = (idx + 1) % scenes.length; run(); }, 1300);
+      const el = now - start;
+      update(Math.min(1, el / D));                 // keeps moving right up to the end
+      if (!fading && el >= D - FADE) {             // fade out while still animating
+        fading = true; g.style.opacity = 0; cap.style.opacity = 0;
       }
+      if (el < D) requestAnimationFrame(frame);
+      else { idx = (idx + 1) % scenes.length; run(); }
     }
     requestAnimationFrame(frame);
   }
