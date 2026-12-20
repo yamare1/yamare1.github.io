@@ -42,44 +42,10 @@ ul.task-list li input[type="checkbox"] {
 
 
 <div class="home">
-<svg id="harmo" viewbox="-110 -40 220 80" style="display:block;width:min(360px, 90vw);height:auto;margin:0 auto 1rem;">
-  <title>A harmonograph: two decaying pendulums drawing together.</title>
+<svg id="art" viewbox="-110 -40 220 80" style="display:block;width:min(400px, 90vw);height:auto;margin:0 auto 1rem;">
+  <title>Small animations from probability, statistics, and math.</title>
 </svg>
-<script>
-(function () {
-  const svg = document.getElementById("harmo");
-  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor");
-  p.setAttribute("stroke-width", "0.6"); p.style.transition = "opacity 2s";
-  svg.appendChild(p);
-  const ratios = [[2, 3], [3, 4], [3, 2], [1, 2], [4, 3], [2, 1]];
-  let P, t, d, timer;
-  function start() {
-    const [a, b] = ratios[Math.floor(Math.random() * ratios.length)];
-    const j = () => (Math.random() - 0.5) * 0.02;
-    P = {f1: a + j(), f2: b + j(), f3: b + j(), f4: a + j(),
-         p1: Math.random() * 6.28, p2: Math.random() * 6.28, p3: Math.random() * 6.28, p4: Math.random() * 6.28,
-         k: 0.012 + Math.random() * 0.006};
-    t = 0; d = ""; p.setAttribute("d", ""); p.setAttribute("opacity", 0.5);
-    timer = setInterval(step, 30);
-  }
-  function pt(t) {
-    const e = Math.exp(-P.k * t);
-    const x = 50 * e * (Math.sin(P.f1 * t + P.p1) + Math.sin(P.f2 * t + P.p2)) / 2 * 2;
-    const y = 18 * e * (Math.sin(P.f3 * t + P.p3) + Math.sin(P.f4 * t + P.p4)) / 2 * 2;
-    return x.toFixed(2) + "," + y.toFixed(2);
-  }
-  function step() {
-    for (let i = 0; i < 3; i++) { d += (d ? "L" : "M") + pt(t); t += 0.05; }
-    p.setAttribute("d", d);
-    if (t > 200) {
-      clearInterval(timer);
-      setTimeout(() => { p.setAttribute("opacity", 0); setTimeout(start, 2200); }, 3000);
-    }
-  }
-  start();
-})();
-</script>
+<script src="art.js"></script>
 <p><a href="./interesting">Interesting things, explained simply</a></p>
 </div>
 
