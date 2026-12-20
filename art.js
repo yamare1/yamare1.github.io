@@ -124,7 +124,7 @@
         const d = Math.round(2 * Math.pow(250, t)), sd = 0.59 / Math.sqrt(d), pts = [];
         for (let i = 0; i <= 240; i++) { const r = (i / 240) * 2; pts.push([-95 + r * 95, 26 - 45 * Math.exp(-((r - 1) ** 2) / (2 * sd * sd))]); }
         p.setAttribute("d", P(pts));
-        lbl.textContent = "distances between random points, d = " + d;
+        lbl.textContent = "";
       };
     }],
     ["collatz: 27 takes 111 steps to reach 1", () => {
@@ -141,7 +141,7 @@
   function run() {
     g.replaceChildren();
     const [name, setup] = scenes[idx], update = setup();
-    cap.textContent = name;
+    cap.textContent = "";
     if (still) { update(1); g.style.opacity = 1; cap.style.opacity = 0.45; return; }
     update(0);
     requestAnimationFrame(() => { g.style.opacity = 1; cap.style.opacity = 0.45; });
