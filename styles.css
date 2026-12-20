@@ -14,8 +14,12 @@ h1 { font-weight: normal; }
 .hidden { display: none !important; }
 
 .home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
   text-align: center;
-  margin-top: 25vh;
 }
 .home h1 {
   font-weight: 400;
