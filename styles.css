@@ -41,12 +41,11 @@ a:hover { color: var(--red); border-bottom-color: var(--red); }
 /* long formulas scroll sideways instead of breaking the page on a phone */
 .math.display, mjx-container[display="true"] { display: block; overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
 
-/* ---------- a step of math that can be opened ---------- */
-details { margin: 1.4em 0; padding: 0.2em 0 0.2em 1.1em; border-left: 2px solid var(--line); }
-details[open] { border-left-color: var(--red); }
-summary { cursor: pointer; font-style: italic; }
-summary:hover { color: var(--red); }
-details > :nth-child(2) { margin-top: 0.8em; }
+/* ---------- proofs and derivations ---------- */
+.derivation { margin: 1.8em 0; padding: 0.2em 0 0.2em 1.1em; border-left: 2px solid var(--line); }
+.derivation > :last-child { margin-bottom: 0; }
+.qed { float: right; color: var(--grey); }
+.qed.alone { display: block; float: none; text-align: right; margin-top: -2.4em; }
 
 /* ---------- charts and controls ---------- */
 mjx-container[display="true"] { margin: 0.5em 0 !important; }
@@ -85,7 +84,7 @@ form[class*="oi-"] button:hover { border-color: var(--red); color: var(--red); }
   h1 { font-size: 2rem; }
   h2 { font-size: 1.42rem; margin-top: 2.8rem; }
   mjx-container[display="true"] { font-size: 90% !important; }
-  details mjx-container[display="true"] { font-size: 83% !important; }
+  .derivation mjx-container[display="true"] { font-size: 83% !important; }
   form[class*="oi-"] { --label-width: 130px; }
 }
 
