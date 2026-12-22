@@ -2,31 +2,41 @@
 // behind the posts. Every shape comes from the real math, and red marks what each post is about.
 //   Long exposure: every grain leaves a trail that fades, so moving grains turn into threads.
 //   Focus: grains near one depth are sharp, and closer or farther ones blur, as in a photograph.
-// Move the cursor to part the grains; click or tap to go to the next idea.
-// Drop-in replacement: it finds <svg id="art"> and puts a full-page canvas in its place.
+// Move the cursor to push the grains; click or tap to go to the next idea.
+//   Homepage:  <svg id="art"></svg>                      fills the page and moves through every idea
+//   In a post: <svg id="art" data-scene="stein"></svg>   a band across the page showing one idea
 (function start() {
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); return; }   // wait for the link
   const svg = document.getElementById("art");
   if (!svg) return;
 
+  const POST = svg.dataset.scene || null;
+
   // ---------- settings you may want to change ----------
   const PHONE = Math.min(window.innerWidth, window.innerHeight) < 600;
-  const GRAINS = PHONE ? 110000 : 300000;
+  const GRAINS = POST ? (PHONE ? 60000 : 130000) : PHONE ? 110000 : 300000;
   const SCENE = 14;        // seconds each idea lasts, including the change into it
   const CHANGE = 4.5;      // seconds the grains take to rearrange
   const EXPOSURE = 0.55;   // how long trails last, in seconds
-  const BLUR = 15;         // how strongly near and far grains blur
+  const BLUR = PHONE ? 9 : 15;         // how strongly near and far grains blur
   const DARK = 0.5;        // overall darkness
   const RED = [0.72, 0.07, 0.13];
 
   // ---------- canvas ----------
-  const home = svg.parentNode, canvas = document.createElement("canvas");
+  const canvas = document.createElement("canvas");
+  let home = svg.parentNode;
+  if (POST) {                                               // a band as wide as the window
+    home = document.createElement("div");
+    home.style.cssText = "position:relative;width:100vw;margin-left:calc(50% - 50vw);height:" + (PHONE ? 240 : 380) + "px;overflow:hidden;";
+    svg.replaceWith(home);
+  }
   canvas.id = "art";
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 2.5s;";
+  canvas.style.cssText = (POST ? "position:absolute;" : "position:fixed;") + "inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 2.5s;";
   svg.remove();
   home.prepend(canvas);
-  const link = home.querySelector("a");
+  const box = () => canvas.getBoundingClientRect();
+  const link = POST ? null : home.querySelector("a");
   if (link) link.style.position = "relative";
   const gl = canvas.getContext("webgl2", {alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance"});
   if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) return;   // very old browser: just the link
@@ -87,7 +97,8 @@
   let numbersPerStop = 1, keep = 1;
   const ideas = [
     // 0. Concentration of measure: a ball cut open like an orange. The distance from the centre is
-    //    u^(1/d), and the dimension d climbs from 3 to 90. Red is the peel, the outer 10%.
+    //    u^(1/d), and the dimension d climbs from 3 to 90. Red is the peel, the outer 10%, where the cut
+    //    goes through it.
     {name: "ball", gain: 1.15, make: () => []},
 
     // 1. Collatz: grains ride each number's path down to 1. It starts as one line; then each "halve"
@@ -210,17 +221,17 @@
   ];
 
   // ---------- the graphics card places every grain ----------
-  const names = ideas.map(d => d.name), base = [];
+  const names = ideas.map(d => d.name), base = [], at = (i, k) => (base[i] && base[i][k]) || 0;          // where each idea's numbers begin
   const vertex = () => `#version 300 es
     precision highp float; precision highp int; precision highp sampler2D;
     ${Object.entries(SIZES).map(([k, v]) => `const int ${k} = ${v};`).join(" ")}
-    const int TREE = ${base[1][0]}, HEADS = ${base[1][1]}, WALKS = ${base[1][2]}, NUMBERS = ${numbersPerStop}, FATE = ${base[2][0]}, FIT = ${base[3][0]}, STRING = ${base[4][0]}, HAIR = ${base[7][0]};
+    const int TREE = ${at(1, 0)}, HEADS = ${at(1, 1)}, WALKS = ${at(1, 2)}, NUMBERS = ${numbersPerStop}, FATE = ${at(2, 0)}, FIT = ${at(3, 0)}, STRING = ${at(4, 0)}, HAIR = ${at(7, 0)};
     const float PI = 3.14159265, TAU = 6.2831853, KEEP = ${keep.toFixed(6)};
     layout(location = 0) in vec4 r;          // two even random numbers, then two bell-curve ones
     layout(location = 1) in vec2 h;          // two more even ones
     uniform sampler2D numbers;
     uniform ivec2 scene; uniform vec2 when; uniform float time, change, wide, room, mass, high, count, seconds;
-    uniform vec2 hole; uniform vec3 hand, wake;
+    uniform vec2 frame; uniform vec4 hole; uniform vec3 hand, wake;
     out float ink; out float red;
 
     float D(int i) { return texelFetch(numbers, ivec2(i & 2047, i >> 11), 0).r; }
@@ -234,11 +245,11 @@
       vec3 p = vec3(q * cos(a), q * sin(a), z) * u * R;
       p.xz = spin(p.xz, 0.75 * sin(0.3 * time + 0.6));
       p.zy = spin(p.zy, 0.45 + 0.2 * sin(0.23 * time));
-      return vec4(p, smoothstep(0.895, 0.905, u));
+      return vec4(p, smoothstep(0.895, 0.905, u) * (1.0 - smoothstep(0.03, 0.07, h.x)));
     }
     vec2 number(int l, int k) { int i = TREE + 2 * (l * NUMBERS + k); return vec2(D(i), D(i + 1)); }
     vec4 collatz(float t, int i) {
-      bool famous = i % 45 == 0;
+      bool famous = i % 30 == 0;
       int route = famous ? 0 : i % ROUTES, head = WALKS + int(D(HEADS + 2 * route));
       float len = D(HEADS + 2 * route + 1), at = fract(r.x + 0.05 * time) * len, f = fract(at), open = span(t, 0.2, 0.72), g = open * float(LEVELS) * 0.9999;
       int j = head + int(at), a = int(D(j)), b = int(D(j + 1)), l = int(g);
@@ -246,7 +257,7 @@
       float lift = famous ? 0.12 : 1.7 * (fract(float(route) * 0.61803) - 0.5);
       vec3 q = vec3(p, lift * open * min(1.0, (len - at) / 70.0));
       q.xz = spin(q.xz, 0.35 * sin(0.25 * time)) * vec2(1.0, 0.8);
-      q.xy += r.zw * (famous ? 0.0022 : 0.0045);
+      q.xy += r.zw * (famous ? 0.003 : 0.0045);
       return vec4(q, famous ? 1.0 : 0.0);
     }
     vec4 fortunes(float t, int i) {
@@ -324,7 +335,7 @@
       if (s == 0) return ball(t); if (s == 1) return collatz(t, i); if (s == 2) return fortunes(t, i); if (s == 3) return overfit(t, i);
       if (s == 4) return strings(t, i); if (s == 5) return benford(t, i); if (s == 6) return dice(t, i); return stein(t, i);
     }
-    vec2 part(vec2 q, vec3 c) { vec2 d = q - c.xy; float l = length(d) + 1e-5; return c.xy + d / l * sqrt(l * l + c.z * c.z * exp(-l * l * 9.0)); }
+    vec2 part(vec2 q, vec3 c) { vec2 d = q - c.xy; return c.xy + d * (1.0 + c.z * exp(-dot(d, d) * 14.0)); }        // a soft push, never a hole
 
     void main() {
       int i = gl_VertexID;
@@ -339,14 +350,13 @@
         }
       }
       float near = 3.2 / (3.2 - p.z);
-      float soft = 0.35 + 0.75 * h.y;                          // each grain yields a different amount, so the edge is soft
-      vec2 q = part(part(p.xy * near, vec3(wake.xy, wake.z * soft)), vec3(hand.xy, hand.z * soft));
+      vec2 q = part(part(p.xy * near * frame.x + vec2(0.0, frame.y), wake), hand);
       gl_Position = vec4(q.x / wide, q.y, 0.0, 1.0);
       float size = clamp(1.7 + ${BLUR.toFixed(1)} * max(0.0, abs(p.z - 0.1) - 0.13) * near * high / 900.0, 1.7, 30.0 * high / 900.0);
       gl_PointSize = size;
       float some = pow(min(1.0, 9.0 / size), 1.5);             // blurred grains are big and costly, so draw fewer, each darker
       if (fract(r.y * 911.0 + h.y * 357.0) > some) gl_Position = vec4(9.0, 9.0, 9.0, 1.0);
-      float v = mass / (size * size * some) * clamp(0.75 + 0.5 * p.z, 0.22, 1.3) * smoothstep(0.7, 2.1, length(q / hole));
+      float v = mass / (size * size * some) * clamp(0.75 + 0.5 * p.z, 0.22, 1.3) * smoothstep(0.7, 2.0, length((q - hole.xy) / hole.zw));
       ink = v * (1.0 - p.w); red = v * p.w;
     }`;
   const drop = `#version 300 es
@@ -374,10 +384,11 @@
 
   // ---------- film: the picture that keeps building up and fading ----------
   const film = gl.createTexture(), frameBuffer = gl.createFramebuffer(), numbers = gl.createTexture();
-  let grains = GRAINS, sharp = min(1.5, window.devicePixelRatio || 1), wide = 1.6, room = 0.8, hole = [0.001, 0.001];
+  let grains = GRAINS, sharp = min(1.5, window.devicePixelRatio || 1), wide = 1.6, room = 0.8, hole = [99, 99, 1, 1], frame = [1, 0];
   function resize() {
-    const H = window.innerHeight, W = window.innerWidth;
+    const here = box(), H = here.height || 1, W = here.width || 1;
     wide = W / H; room = min(0.8, 1.15 * wide);
+    frame = POST ? [1, 0] : wide < 1 ? [1, 0.1] : [0.94, 0.07];
     canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, film);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, canvas.width, canvas.height, 0, gl.RG, gl.HALF_FLOAT, null);
@@ -385,13 +396,13 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, frameBuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, film, 0);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const r = link ? link.getBoundingClientRect() : {width: 0, height: 0};
-    hole = [max(0.001, (r.width + 40) / H), max(0.001, (r.height + (wide < 1 ? 28 : 70)) / H)];
+    const r = link && link.getBoundingClientRect();              // clear a little space around the link, wherever it is
+    hole = r ? [((r.left + r.width / 2 - here.left) * 2 - W) / H, 1 - 2 * (r.top + r.height / 2 - here.top) / H, (r.width + 30) / H, (r.height + 40) / H] : [99, 99, 1, 1];
   }
 
-  // ---------- order: the ball first, then everything once, in random order, before any repeat ----------
-  const query = new URLSearchParams(location.search), asked = names.indexOf(query.get("scene"));
-  let queue = [], now = max(0, asked), old = -1, clock = 0, oldClock = 0, time = 0;
+  // ---------- order: Stein first, then everything once, in random order, before any repeat ----------
+  const query = new URLSearchParams(location.search), asked = names.indexOf(POST || query.get("scene"));
+  let queue = [], now = asked >= 0 ? asked : names.indexOf("stein"), old = -1, clock = 0, oldClock = 0, time = 0;
   function next() {
     if (!queue.length) {
       queue = names.map((_, i) => i);
@@ -405,10 +416,10 @@
   // ---------- the cursor parts the grains, and a slower wake follows it ----------
   let mouse = null, push = 0;
   const hand = [9, 9], wake = [9, 9];
-  window.addEventListener("pointermove", e => { mouse = [(2 * e.clientX / window.innerWidth - 1) * wide, 1 - 2 * e.clientY / window.innerHeight]; });
+  window.addEventListener("pointermove", e => { const b = box(); mouse = e.clientY < b.top || e.clientY > b.bottom ? null : [(2 * (e.clientX - b.left) - b.width) / b.height, 1 - 2 * (e.clientY - b.top) / b.height]; });
   document.documentElement.addEventListener("pointerleave", () => { mouse = null; });
   window.addEventListener("pointerup", e => { if (e.pointerType === "touch") mouse = null; });
-  window.addEventListener("click", e => { if (!e.target.closest("a") && !(old >= 0 && clock < CHANGE * 0.6)) next(); });
+  window.addEventListener("click", e => { if (!POST && !e.target.closest("a") && !(old >= 0 && clock < CHANGE * 0.6)) next(); });
 
   let points, darkroom, clean;
   function step(dt) {
@@ -425,7 +436,7 @@
     gl.uniform1i(u.numbers, 0); gl.uniform2i(u.scene, now, old); gl.uniform2f(u.when, clock / SCENE, min(1, oldClock / SCENE));
     gl.uniform1f(u.time, time); gl.uniform1f(u.seconds, clock); gl.uniform1f(u.change, CHANGE); gl.uniform1f(u.wide, wide); gl.uniform1f(u.room, room); gl.uniform1f(u.high, canvas.height); gl.uniform1f(u.count, grains);
     gl.uniform1f(u.mass, DARK * max(0.3, min(1, wide / 1.55)) * (1 - held) * canvas.height * canvas.height / grains * (old >= 0 ? ideas[old].gain + (g - ideas[old].gain) * smooth(clock / CHANGE) : g));
-    gl.uniform2f(u.hole, hole[0], hole[1]); gl.uniform3f(u.hand, hand[0], hand[1], 0.17 * push); gl.uniform3f(u.wake, wake[0], wake[1], 0.1 * push);
+    gl.uniform4fv(u.hole, hole); gl.uniform2fv(u.frame, frame); gl.uniform3f(u.hand, hand[0], hand[1], 0.95 * push); gl.uniform3f(u.wake, wake[0], wake[1], 0.45 * push);
     gl.drawArrays(gl.POINTS, 0, grains);
   }
   const black = (getComputedStyle(home).color.match(/[\d.]+/g) || [17, 17, 17]).map(v => v / 255);
@@ -437,7 +448,7 @@
 
   // ---------- go ----------
   function begin(all) {
-    const side = Math.ceil(all.length / 2048), padded = new Float32Array(2048 * side);
+    const side = max(1, Math.ceil(all.length / 2048)), padded = new Float32Array(2048 * side);
     padded.set(all);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, numbers);
@@ -456,27 +467,38 @@
       still(); canvas.style.opacity = 1; window.addEventListener("resize", still);
       return;
     }
-    window.addEventListener("resize", resize);
-    if (document.fonts) document.fonts.ready.then(resize);
+    // In a post it plays once, slows down and stays as a still picture. Click the drawing to see it again.
+    const REST = 1.5;                                          // seconds it takes to slow to a stop
+    let resting = false;
+    const settle = () => { resize(); if (resting) { const t = time; clock = SCENE - REST - 1.5; time = t - 1.5; for (let i = 0; i < 60; i++) step(0.025); show(); } };
+    window.addEventListener("resize", settle);
+    if (document.fonts) document.fonts.ready.then(settle);
+    if (POST) { home.addEventListener("click", () => { if (resting) { resting = false; clock = 0; before = null; requestAnimationFrame(paint); } }); }
     canvas.style.opacity = 1;
     let before = null, slow = 0, seen = 0;
-    requestAnimationFrame(function frame(ms) {
+    let seenNow = true;                                        // rest while scrolled out of sight
+    if (window.IntersectionObserver) new IntersectionObserver(list => { seenNow = list[list.length - 1].isIntersecting; }).observe(canvas);
+    requestAnimationFrame(paint);
+    function paint(ms) {
+      if (!seenNow) { before = null; return void requestAnimationFrame(paint); }
       const gap = before === null ? 16 : ms - before; before = ms;
       if (gap < 200 && ++seen > 20) {                          // too slow for this device? use fewer grains, then fewer pixels
         slow += ((gap > 24 ? 1 : 0) - slow) * 0.04;
         if (slow > 0.6) { slow = 0; seen = -20; if (grains > GRAINS * 0.35) grains = floor(grains * 0.65); else if (sharp > 1) { sharp = max(1, sharp * 0.75); resize(); } }
       }
-      step(min(0.05, gap / 1000)); show();                     // a hidden tab pauses
-      requestAnimationFrame(frame);
-    });
+      const left = SCENE - REST - clock, pace = POST ? sqrt(clamp(left / REST)) : 1;
+      if (POST && pace < 0.03) { resting = true; return; }
+      step(min(0.05, gap / 1000) * pace); show();              // a hidden tab pauses
+      requestAnimationFrame(paint);
+    }
   }
 
   // Prepare everything in small pieces while the page is still white, then fade in.
   const parts = [];
   (function prepare(i) {
     const d = ideas[i];
-    if (!parts[i]) parts[i] = d.make();
-    const again = d.more && d.more();
+    if (!parts[i]) parts[i] = POST && names[i] !== POST ? [] : d.make();
+    const again = parts[i].length && d.more && d.more();
     if (again || i + 1 < ideas.length) return void setTimeout(prepare, 0, again ? i : i + 1);
     let size = 0;
     parts.forEach((list, k) => { base[k] = list.map(a => { const at = size; size += a.length; return at; }); });
