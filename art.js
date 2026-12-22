@@ -11,10 +11,12 @@
   if (!svg) return;
 
   const POST = svg.dataset.scene || null;
+  const DIAL = svg.dataset.dial !== undefined;               // the reader turns this drawing by hand
+  const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- settings you may want to change ----------
   const PHONE = Math.min(window.innerWidth, window.innerHeight) < 600;
-  const GRAINS = POST ? (PHONE ? 60000 : 130000) : PHONE ? 110000 : 300000;
+  const GRAINS = DIAL ? (PHONE ? 90000 : 220000) : POST ? (PHONE ? 60000 : 130000) : PHONE ? 110000 : 300000;
   const SCENE = 14;        // seconds each idea lasts, including the change into it
   const CHANGE = 4.5;      // seconds the grains take to rearrange
   const EXPOSURE = 0.55;   // how long trails last, in seconds
@@ -230,7 +232,7 @@
     layout(location = 0) in vec4 r;          // two even random numbers, then two bell-curve ones
     layout(location = 1) in vec2 h;          // two more even ones
     uniform sampler2D numbers;
-    uniform ivec2 scene; uniform vec2 when; uniform float time, change, wide, room, mass, high, count, seconds;
+    uniform ivec2 scene; uniform vec2 when; uniform float dims, time, change, wide, room, mass, high, count, seconds;
     uniform vec2 frame; uniform vec4 hole; uniform vec3 hand, wake;
     out float ink; out float red;
 
@@ -246,6 +248,24 @@
       p.xz = spin(p.xz, 0.75 * sin(0.3 * time + 0.6));
       p.zy = spin(p.zy, 0.45 + 0.2 * sin(0.23 * time));
       return vec4(p, smoothstep(0.895, 0.905, u) * (1.0 - smoothstep(0.03, 0.07, h.x)));
+    }
+    // The orange you can turn: every grain is one random point of a d-dimensional ball, drawn at its true
+    // distance from the centre. On the cut face, red means it landed in the outer 10%, so the share of red
+    // grains is exactly the share of peel. The grey bowl behind is only there to give it a body.
+    vec4 orange(int i) {
+      float R = min(0.86, 0.86 * wide), a = TAU * h.y + 0.05 * time, u = pow(r.x, 1.0 / dims);
+      vec3 p; float red = 0.0;
+      if (i % 10 < 7) { p = vec3(cos(a) * u, sin(a) * u, r.z * 0.004) * R; red = smoothstep(0.897, 0.903, u); }
+      else { float z = -h.x, q = sqrt(1.0 - z * z); p = vec3(q * cos(a), q * sin(a), z) * R * (1.0 + 0.006 * r.z); }
+      vec3 n = vec3(0.0, 0.0, 1.0);                            // which way the cut face looks
+      float tx = 0.42 + 0.16 * sin(0.4 * time), ty = 0.34 + 0.08 * sin(0.31 * time);
+      p.xz = spin(p.xz, tx); p.zy = spin(p.zy, ty); n.xz = spin(n.xz, tx); n.zy = spin(n.zy, ty);
+      if (i % 10 >= 7) {                                       // the bowl never shows through the face
+        vec2 v = p.xy * 3.2 / (3.2 - p.z);
+        float z = -dot(n.xy, v) / n.z; z = -dot(n.xy, v * (1.0 - z / 3.2)) / n.z;
+        if (length(vec3(v * (1.0 - z / 3.2), z)) < 0.995 * R) p = vec3(99.0);
+      }
+      return vec4(p - vec3(0.03 * R, 0.0, 0.0), red);
     }
     vec2 number(int l, int k) { int i = TREE + 2 * (l * NUMBERS + k); return vec2(D(i), D(i + 1)); }
     vec4 collatz(float t, int i) {
@@ -332,7 +352,7 @@
       return vec4(p * min(1.05, 0.8 * wide), ring ? 1.0 : 0.0);
     }
     vec4 place(int s, float t, int i) {
-      if (s == 0) return ball(t); if (s == 1) return collatz(t, i); if (s == 2) return fortunes(t, i); if (s == 3) return overfit(t, i);
+      if (s == 0) return dims > 0.0 ? orange(i) : ball(t); if (s == 1) return collatz(t, i); if (s == 2) return fortunes(t, i); if (s == 3) return overfit(t, i);
       if (s == 4) return strings(t, i); if (s == 5) return benford(t, i); if (s == 6) return dice(t, i); return stein(t, i);
     }
     vec2 part(vec2 q, vec3 c) { vec2 d = q - c.xy; return c.xy + d * (1.0 + c.z * exp(-dot(d, d) * 14.0)); }        // a soft push, never a hole
@@ -421,11 +441,48 @@
   window.addEventListener("pointerup", e => { if (e.pointerType === "touch") mouse = null; });
   window.addEventListener("click", e => { if (!POST && !e.target.closest("a") && !(old >= 0 && clock < CHANGE * 0.6)) next(); });
 
+  // ---------- the dial: drag the drawing, or the line under it ----------
+  const LEAST = 3, MOST = 100, INTRO = [1.6, 5.2, 7.2, 10.2];     // the opening: wait, climb to 100, hold, come back to 3
+  let goal = LEAST, dims = DIAL ? LEAST : 0, intro = DIAL && !CALM, touched = 0, wake_up = () => {}, dial = null, words = null;
+  const toDims = x => LEAST * Math.pow(MOST / LEAST, clamp(x)), toLine = d => log(d / LEAST) / log(MOST / LEAST);
+  const percent = d => { const v = 100 * (1 - Math.pow(0.9, d)); return v < 99 ? v.toFixed(0) : v < 99.9 ? v.toFixed(1) : min(99.99, floor(v * 100) / 100).toFixed(2); };
+  function tell(d, from) {
+    const n = Math.round(d);
+    if (dial) { if (from !== "line") dial.value = 1000 * toLine(d); dial.style.setProperty("--at", 100 * toLine(d) + "%"); dial.setAttribute("aria-valuetext", n + " dimensions, " + percent(n) + "% peel"); }
+    if (words && words.dataset.n !== String(n)) {
+      words.dataset.n = n; words.innerHTML = "In <b>" + n + "</b> dimensions, <b>" + percent(n) + "%</b> of the orange is peel.";
+      if (from !== "page") window.dispatchEvent(new CustomEvent("dial", {detail: n}));
+    }
+  }
+  function turn(d, from) { intro = false; goal = min(MOST, max(LEAST, d)); touched = time; tell(goal, from); wake_up(); }
+  if (DIAL) {
+    const below = document.createElement("div"); below.className = "dial";
+    below.innerHTML = '<p aria-live="off"></p><input type="range" min="0" max="1000" step="1" value="0" aria-label="Number of dimensions">';
+    home.after(below); words = below.firstChild; dial = below.lastChild;
+    dial.addEventListener("input", () => turn(toDims(dial.value / 1000), "line"));
+    dial.addEventListener("keydown", e => { const k = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key]; if (k) { e.preventDefault(); turn(Math.round(goal) + k); } });
+    window.addEventListener("dial-set", e => { if (Math.round(goal) !== e.detail || intro) turn(e.detail, "page"); });
+    home.style.touchAction = "pan-y"; home.style.cursor = "ew-resize"; home.style.userSelect = "none"; home.style.webkitUserSelect = "none";
+    let held = null;
+    home.addEventListener("pointerdown", e => { if (e.button) return; held = [e.clientX, toLine(intro ? dims : goal)]; home.setPointerCapture(e.pointerId); e.preventDefault(); });
+    home.addEventListener("pointermove", e => { if (held && abs(e.clientX - held[0]) > 2) turn(toDims(held[1] + (e.clientX - held[0]) / min(520, 0.8 * window.innerWidth))); });
+    for (const k of ["pointerup", "pointercancel"]) home.addEventListener(k, () => { held = null; });
+    tell(LEAST);
+  }
+
   let points, darkroom, clean;
   function step(dt) {
-    time += dt; clock += dt; oldClock += dt;
+    time += dt; if (!DIAL) clock += dt; oldClock += dt;
+    if (DIAL) {
+      if (intro) {
+        const x = time < INTRO[2] ? smooth((time - INTRO[0]) / (INTRO[1] - INTRO[0])) : 1 - smooth((time - INTRO[2]) / (INTRO[3] - INTRO[2]));
+        dims = goal = toDims(x); tell(dims); touched = time;
+        if (time > INTRO[3]) { intro = false; goal = LEAST; }
+      } else dims *= Math.pow(goal / dims, 1 - Math.exp(-9 * dt));
+    }
     if (clock > SCENE) next();
     if (old >= 0 && clock > CHANGE) old = -1;
+    if (DIAL) mouse = null;
     if (mouse) for (const [c, speed] of [[hand, 10], [wake, 3]]) for (let a = 0; a < 2; a++) c[a] = push < 0.02 ? mouse[a] : c[a] + (mouse[a] - c[a]) * (1 - Math.exp(-speed * dt));
     push += ((mouse ? 1 : 0) - push) * (1 - Math.exp(-3 * dt));
     const held = dt ? Math.exp(-dt / EXPOSURE) : 0, g = ideas[now].gain;
@@ -434,7 +491,7 @@
     gl.useProgram(points.p); gl.blendFunc(gl.ONE, gl.ONE);                                                                                 // new light adds up
     const u = points.at;
     gl.uniform1i(u.numbers, 0); gl.uniform2i(u.scene, now, old); gl.uniform2f(u.when, clock / SCENE, min(1, oldClock / SCENE));
-    gl.uniform1f(u.time, time); gl.uniform1f(u.seconds, clock); gl.uniform1f(u.change, CHANGE); gl.uniform1f(u.wide, wide); gl.uniform1f(u.room, room); gl.uniform1f(u.high, canvas.height); gl.uniform1f(u.count, grains);
+    gl.uniform1f(u.dims, dims); gl.uniform1f(u.time, CALM ? 0 : time); gl.uniform1f(u.seconds, clock); gl.uniform1f(u.change, CHANGE); gl.uniform1f(u.wide, wide); gl.uniform1f(u.room, room); gl.uniform1f(u.high, canvas.height); gl.uniform1f(u.count, grains);
     gl.uniform1f(u.mass, DARK * max(0.3, min(1, wide / 1.55)) * (1 - held) * canvas.height * canvas.height / grains * (old >= 0 ? ideas[old].gain + (g - ideas[old].gain) * smooth(clock / CHANGE) : g));
     gl.uniform4fv(u.hole, hole); gl.uniform2fv(u.frame, frame); gl.uniform3f(u.hand, hand[0], hand[1], 0.95 * push); gl.uniform3f(u.wake, wake[0], wake[1], 0.45 * push);
     gl.drawArrays(gl.POINTS, 0, grains);
@@ -461,7 +518,7 @@
     points = program(vertex(), drop); darkroom = program(sheet, develop); clean = program(sheet, fade);
     resize();
 
-    if (query.has("t") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {            // one still photograph
+    if (query.has("t") || (CALM && !DIAL)) {            // one still photograph
       const at = (query.has("t") ? clamp(+query.get("t")) : 0.8) * SCENE;
       const still = () => { resize(); clock = time = max(0, at - 1.5); old = -1; for (let i = 0; i < 60; i++) step(0.025); show(); };
       still(); canvas.style.opacity = 1; window.addEventListener("resize", still);
@@ -470,14 +527,15 @@
     // In a post it plays once, slows down and stays as a still picture. Click the drawing to see it again.
     const REST = 1.5;                                          // seconds it takes to slow to a stop
     let resting = false;
-    const settle = () => { resize(); if (resting) { const t = time; clock = SCENE - REST - 1.5; time = t - 1.5; for (let i = 0; i < 60; i++) step(0.025); show(); } };
+    const settle = () => { resize(); if (resting) { const t = time; if (!DIAL) clock = SCENE - REST - 1.5; time = t - 1.5; for (let i = 0; i < 60; i++) step(0.025); show(); } };
     window.addEventListener("resize", settle);
     if (document.fonts) document.fonts.ready.then(settle);
-    if (POST) { home.addEventListener("click", () => { if (resting) { resting = false; clock = 0; before = null; requestAnimationFrame(paint); } }); }
+    if (POST && !DIAL) { home.addEventListener("click", () => { if (resting) { resting = false; clock = 0; before = null; requestAnimationFrame(paint); } }); }
     canvas.style.opacity = 1;
     let before = null, slow = 0, seen = 0;
     let seenNow = true;                                        // rest while scrolled out of sight
     if (window.IntersectionObserver) new IntersectionObserver(list => { seenNow = list[list.length - 1].isIntersecting; }).observe(canvas);
+    wake_up = () => { if (resting) { resting = false; before = null; requestAnimationFrame(paint); } };
     requestAnimationFrame(paint);
     function paint(ms) {
       if (!seenNow) { before = null; return void requestAnimationFrame(paint); }
@@ -486,7 +544,7 @@
         slow += ((gap > 24 ? 1 : 0) - slow) * 0.04;
         if (slow > 0.6) { slow = 0; seen = -20; if (grains > GRAINS * 0.35) grains = floor(grains * 0.65); else if (sharp > 1) { sharp = max(1, sharp * 0.75); resize(); } }
       }
-      const left = SCENE - REST - clock, pace = POST ? sqrt(clamp(left / REST)) : 1;
+      const left = DIAL ? touched + 2.5 - time : SCENE - REST - clock, pace = POST ? sqrt(clamp(left / REST)) : 1;
       if (POST && pace < 0.03) { resting = true; return; }
       step(min(0.05, gap / 1000) * pace); show();              // a hidden tab pauses
       requestAnimationFrame(paint);
