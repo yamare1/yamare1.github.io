@@ -78,7 +78,9 @@ form[class*="oi-"] button:hover { border-color: var(--red); color: var(--red); }
   justify-content: flex-end;
   text-align: center;
 }
-.home p { margin: 0 0 max(6.5vh, 34px); font-size: 1.12rem; }
+.who { margin-bottom: max(6.5vh, 34px); }
+.home h1 { margin: 0 0 0.35rem; font-size: 1.12rem; letter-spacing: 0; }
+.home p { margin: 0; font-size: 1.12rem; }
 
 @media (max-width: 600px) {
   body { font-size: 18.5px; margin-top: 5vh; }
@@ -105,7 +107,7 @@ svg#art[data-scene] { display: block; width: 100%; height: 380px; }
 .next p { margin: 0; }
 
 /* ---------- the drawing you can turn ---------- */
-.dial { max-width: 420px; margin: 0.2rem auto 0; text-align: center; }
+.dial { max-width: 420px; margin: 0.2rem auto 1.2rem; text-align: center; }
 .dial p { margin: 0 0 0.5rem; font-variant-numeric: tabular-nums lining-nums; }
 .dial b { font-weight: 640; }
 .dial input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 34px; margin: 0; background: none; cursor: ew-resize; touch-action: pan-y; }
@@ -117,3 +119,16 @@ svg#art[data-scene] { display: block; width: 100%; height: 380px; }
 .dial input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--red); }
 .dial input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--red); }
 .dial + .caption { margin-top: 1rem; }
+
+/* ---------- the drawings you can play with ---------- */
+.game { max-width: 560px; }
+.game p { min-height: 3.2em; margin-bottom: 0.7rem; text-wrap: balance; }
+.keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; min-height: 2.5rem; }
+.keys button { padding: 0.32em 1.05em; border: 1px solid var(--ink); border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-size: 0.9rem; line-height: 1.4; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.keys button:first-child { background: var(--ink); color: #fff; }
+.keys button:active { background: var(--red); border-color: var(--red); color: #fff; }
+@media (hover: hover) { .keys button:hover { background: var(--red); border-color: var(--red); color: #fff; } }
+.game + .caption { margin-top: 1.3rem; }
+.keys button:focus-visible, .keys input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.dial .keys input { -webkit-appearance: none; appearance: none; width: 11em; height: auto; padding: 0.32em 0.9em; border: 1px solid var(--ink); border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-size: 1rem; line-height: 1.3; text-align: center; cursor: text; }
+@media (max-width: 600px) { .game p { min-height: 4.8em; } }
