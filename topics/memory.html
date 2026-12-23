@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="How a network of simple switches stores memories, why it breaks at an exact point, and how the same idea runs modern AI.">
+
+<title>Where does an AI keep what it knows? – Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<p><a href="../things">← All posts</a></p>
+<h1 id="where-does-an-ai-keep-what-it-knows">Where does an AI keep what it knows?</h1>
+<svg id="art" data-scene="memory" data-dial=""></svg>
+<script src="../art.js?v=12"></script>
+<div class="caption">
+<p>There’s no saved copy of this picture anywhere. It lives in the connections between the switches.</p>
+</div>
+<h2 id="make-a-guess-first">Make a guess first</h2>
+<p>Ask a chatbot for the capital of France, and it says Paris. Where inside the AI is that fact?</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb1" data-startfrom="26" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 25;"><span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>viewof guess <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">radio</span>([</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"A. In a database, where it looks things up"</span><span class="op">,</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"B. In one particular spot, like a file in a folder"</span><span class="op">,</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"C. Nowhere in particular, spread out over a huge number of connections"</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>]<span class="op">,</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Your guess"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb2" data-startfrom="34" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 33;"><span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>guess <span class="op">===</span> <span class="kw">null</span> <span class="op">?</span> <span class="fu">md</span><span class="vs">`*Pick an answer to continue.*`</span> <span class="op">:</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>guess<span class="op">.</span><span class="fu">startsWith</span>(<span class="st">"C"</span>) <span class="op">?</span> <span class="fu">md</span><span class="vs">`**C is the closest.** Some parts matter more than others for a given fact, but there’s no line anywhere that says “France: Paris.”`</span> <span class="op">:</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`**It’s closest to C.** Some chatbots can also search the web, but the AI itself has no line anywhere that says “France: Paris.” What it learned is spread over billions of numbers.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>That sounds impossible. How can a pile of numbers <em>remember</em> something, if the thing it remembers isn’t written down anywhere?</p>
+<p>The network at the top of this page does exactly that, and it’s small enough to understand completely. So let’s take it apart, and then change one line of it to get the engine inside modern AI.</p>
+<h2 id="a-room-full-of-voters">A room full of voters</h2>
+<p>The picture is made of 2,016 switches. Each one is either <strong>on</strong> (black) or <strong>off</strong> (white). We’ll write a switch as <span class="math inline">\(s_i\)</span>, equal to <span class="math inline">\(+1\)</span> when it’s on and <span class="math inline">\(-1\)</span> when it’s off.</p>
+<p>Every pair of switches is joined by a connection with a strength <span class="math inline">\(w_{ij}\)</span>. A positive strength means “we usually match.” A negative one means “we’re usually opposites.”</p>
+<p>Then there is one rule. Each switch adds up what the others are telling it, and goes with the majority:</p>
+<p><span class="math display">\[
+s_i \;\leftarrow\; \text{sign}\Big(\sum_{j \ne i} w_{ij}\, s_j\Big).
+\]</span></p>
+<p>In words: <em>look at everyone else, weigh their votes, and copy the winner.</em> That’s it. No switch can see the picture. No switch knows there <em>is</em> a picture.</p>
+<p>This is a <strong>Hopfield network</strong>, from a 1982 paper by the physicist John Hopfield. He shared the 2024 Nobel Prize in Physics for it.</p>
+<h2 id="how-you-teach-it">How you teach it</h2>
+<p>To teach it a picture, you strengthen the connection between every two switches that match in that picture, and weaken it between every two that don’t. To teach it <span class="math inline">\(P\)</span> pictures, you do that for each one and add everything up. If <span class="math inline">\(x^1, \dots, x^P\)</span> are the pictures, then</p>
+<p><span class="math display">\[
+w_{ij} = \frac1N \sum_{k=1}^{P} x_i^k\, x_j^k ,
+\]</span></p>
+<p>where <span class="math inline">\(N\)</span> is the number of switches. Two switches that match contribute <span class="math inline">\(+1\)</span>, and two that differ contribute <span class="math inline">\(-1\)</span>.</p>
+<p>Notice what this does. The network has about two million connections, and every single one holds a little bit of <em>every</em> picture. You can’t point to the connection where the face is stored. <strong>The memory is in all of them and in none of them.</strong></p>
+<h2 id="why-it-repairs-itself">Why it repairs itself</h2>
+<p>Give every possible arrangement of the switches a height, called its <strong>energy</strong>:</p>
+<p><span class="math display">\[
+E = -\frac12 \sum_{i \ne j} w_{ij}\, s_i\, s_j .
+\]</span></p>
+<p>The energy is low when the switches agree with their connections, and high when they fight them. So picture a landscape of hills and valleys, where each spot is one arrangement. Teaching the network a picture digs a valley there.</p>
+<p>Now here’s the key fact: <strong>every time a switch follows the rule, the energy goes down.</strong> So the network can only roll downhill. When you scribbled on the picture, you pushed it up the side of a valley. When you let go, it rolled back to the bottom, and the bottom <em>is</em> the memory.</p>
+<div class="derivation">
+<p><strong>Proof.</strong> <em>The energy can only go down.</em></p>
+<p>Suppose switch <span class="math inline">\(i\)</span> changes, and call the total vote it hears <span class="math inline">\(h_i = \sum_{j \ne i} w_{ij} s_j\)</span>. Only the terms with <span class="math inline">\(s_i\)</span> in them change, and together those add up to <span class="math inline">\(-s_i h_i\)</span>. So</p>
+<p><span class="math display">\[
+\Delta E = -\left(s_i^{\text{new}} - s_i^{\text{old}}\right) h_i .
+\]</span></p>
+<p>The rule sets <span class="math inline">\(s_i^{\text{new}}\)</span> to the sign of <span class="math inline">\(h_i\)</span>. If the switch actually flipped, then <span class="math inline">\(s_i^{\text{old}} = -s_i^{\text{new}}\)</span>, and</p>
+<p><span class="math display">\[
+\Delta E = -2\, s_i^{\text{new}} h_i = -2\,|h_i| \le 0 .
+\]</span></p>
+<p>There are only finitely many arrangements, and the energy never climbs back up, so the network has to stop somewhere.</p>
+<p><span class="qed alone">∎</span></p>
+</div>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<p>If you pressed “Add 75 memories” enough times, you saw the picture fall apart. It didn’t fade slowly. It was nearly perfect, and then it was gone. Why?</p>
+<p>Look at one switch while the network is showing the first picture. The vote it hears splits into two parts:</p>
+<p><span class="math display">\[
+h_i \;\approx\; \underbrace{x_i^1}_{\text{the right answer}} \;+\; \underbrace{\text{noise}}_{\text{all the other memories}} .
+\]</span></p>
+<p>The right answer always has size 1. The other memories have nothing to do with this picture, so their votes act like random noise, and the noise grows as you add more. Its variance is about</p>
+<p><span class="math display">\[
+\alpha = \frac{P}{N},
+\]</span></p>
+<p>the number of memories per switch.</p>
+<p>A switch gets it wrong when the noise is bigger than 1 and points the wrong way. Drag the slider to add memories:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb3" data-startfrom="124" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 123;"><span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a>viewof load <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="fl">0.02</span><span class="op">,</span> <span class="fl">0.5</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="fl">0.05</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="fl">0.01</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Memories per switch (α)"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb4" data-startfrom="129" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 128;"><span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>bell <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="op">-</span><span class="fl">1.5</span><span class="op">,</span> <span class="fl">3.5001</span><span class="op">,</span> <span class="fl">0.02</span>)<span class="op">.</span><span class="fu">map</span>(x <span class="kw">=&gt;</span> ({x<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(<span class="op">-</span>((x <span class="op">-</span> <span class="dv">1</span>) <span class="op">**</span> <span class="dv">2</span>) <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> load)) <span class="op">/</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(<span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">*</span> load)}))</span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>wrongNow <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> <span class="fu">tail</span>(<span class="dv">1</span> <span class="op">/</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(load))</span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">240</span><span class="op">,</span></span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Vote the switch hears (below 0 is wrong)"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="fl">1.5</span><span class="op">,</span> <span class="fl">3.5</span>]}<span class="op">,</span></span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"How often"</span><span class="op">,</span> <span class="dt">ticks</span><span class="op">:</span> []}<span class="op">,</span></span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">areaY</span>(bell<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#eee"</span>})<span class="op">,</span></span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">areaY</span>(bell<span class="op">.</span><span class="fu">filter</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">x</span> <span class="op">&lt;=</span> <span class="fl">0.0001</span>)<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> RED})<span class="op">,</span></span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(bell<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"y"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> INK<span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([<span class="dv">0</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> INK<span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span>})<span class="op">,</span></span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">0</span>])</span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-4-3" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb5" data-startfrom="145" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 144;"><span id="cb5-145"><a href="#cb5-145" aria-hidden="true" tabindex="-1"></a><span class="fu">md</span><span class="vs">`On the first step, </span><span class="sc">${</span>wrongNow <span class="op">&lt;</span> <span class="fl">0.01</span> <span class="op">?</span> <span class="fu">md</span><span class="vs">`**fewer than 0.01%**`</span> <span class="op">:</span> <span class="fu">md</span><span class="vs">`about **</span><span class="sc">${</span>wrongNow<span class="op">.</span><span class="fu">toFixed</span>(wrongNow <span class="op">&lt;</span> <span class="dv">1</span> <span class="op">?</span> <span class="dv">2</span> <span class="op">:</span> <span class="dv">1</span>)<span class="sc">}</span><span class="vs">%**`</span><span class="sc">}</span><span class="vs"> of the switches go wrong.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-5" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>At <span class="math inline">\(\alpha = 0.138\)</span>, that’s still under half a percent, which sounds harmless. But wrong switches vote too. Their bad votes add more noise, which makes more switches wrong, which adds more noise. Below a certain load, the errors die out. Above it, they snowball.</p>
+<p>In 1985, the physicists Daniel Amit, Hanoch Gutfreund and Haim Sompolinsky worked out exactly where that happens. They used math that had been built to understand strange magnets, and got</p>
+<p><span class="math display">\[
+P_{\max} \approx 0.138\, N .
+\]</span></p>
+<p>For our 2,016 switches, that’s about <strong>278 memories</strong>. Here is their prediction in red, next to networks I simulated.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb6" data-startfrom="160" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 159;"><span id="cb6-160"><a href="#cb6-160" aria-hidden="true" tabindex="-1"></a>collapse <span class="op">=</span> {</span>
+<span id="cb6-161"><a href="#cb6-161" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> a <span class="op">=</span> [<span class="op">.</span><span class="bn">02</span><span class="op">,.</span><span class="bn">04</span><span class="op">,.</span><span class="bn">06</span><span class="op">,.</span><span class="dv">08</span><span class="op">,.</span><span class="dv">1</span><span class="op">,.</span><span class="dv">11</span><span class="op">,.</span><span class="dv">12</span><span class="op">,.</span><span class="dv">13</span><span class="op">,.</span><span class="dv">14</span><span class="op">,.</span><span class="dv">15</span><span class="op">,.</span><span class="dv">16</span><span class="op">,.</span><span class="dv">17</span><span class="op">,.</span><span class="dv">18</span><span class="op">,.</span><span class="dv">2</span><span class="op">,.</span><span class="dv">22</span><span class="op">,.</span><span class="dv">25</span>]<span class="op">;</span></span>
+<span id="cb6-162"><a href="#cb6-162" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> runs <span class="op">=</span> {</span>
+<span id="cb6-163"><a href="#cb6-163" aria-hidden="true" tabindex="-1"></a>    <span class="st">"50 switches"</span><span class="op">:</span> [<span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">0.999</span><span class="op">,</span> <span class="fl">0.994</span><span class="op">,</span> <span class="fl">0.996</span><span class="op">,</span> <span class="fl">0.991</span><span class="op">,</span> <span class="fl">0.972</span><span class="op">,</span> <span class="fl">0.975</span><span class="op">,</span> <span class="fl">0.977</span><span class="op">,</span> <span class="fl">0.952</span><span class="op">,</span> <span class="fl">0.931</span><span class="op">,</span> <span class="fl">0.9</span><span class="op">,</span> <span class="fl">0.854</span>]<span class="op">,</span></span>
+<span id="cb6-164"><a href="#cb6-164" aria-hidden="true" tabindex="-1"></a>    <span class="st">"300 switches"</span><span class="op">:</span> [<span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">0.999</span><span class="op">,</span> <span class="fl">0.999</span><span class="op">,</span> <span class="fl">0.995</span><span class="op">,</span> <span class="fl">0.987</span><span class="op">,</span> <span class="fl">0.975</span><span class="op">,</span> <span class="fl">0.967</span><span class="op">,</span> <span class="fl">0.943</span><span class="op">,</span> <span class="fl">0.894</span><span class="op">,</span> <span class="fl">0.864</span><span class="op">,</span> <span class="fl">0.794</span><span class="op">,</span> <span class="fl">0.68</span><span class="op">,</span> <span class="fl">0.556</span><span class="op">,</span> <span class="fl">0.464</span>]<span class="op">,</span></span>
+<span id="cb6-165"><a href="#cb6-165" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2,000 switches"</span><span class="op">:</span> [<span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">0.997</span><span class="op">,</span> <span class="fl">0.998</span><span class="op">,</span> <span class="fl">0.994</span><span class="op">,</span> <span class="fl">0.992</span><span class="op">,</span> <span class="fl">0.795</span><span class="op">,</span> <span class="fl">0.735</span><span class="op">,</span> <span class="fl">0.762</span><span class="op">,</span> <span class="fl">0.43</span><span class="op">,</span> <span class="fl">0.315</span><span class="op">,</span> <span class="fl">0.291</span><span class="op">,</span> <span class="fl">0.297</span><span class="op">,</span> <span class="fl">0.262</span>]</span>
+<span id="cb6-166"><a href="#cb6-166" aria-hidden="true" tabindex="-1"></a>  }<span class="op">;</span></span>
+<span id="cb6-167"><a href="#cb6-167" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="bu">Object</span><span class="op">.</span><span class="fu">entries</span>(runs)<span class="op">.</span><span class="fu">flatMap</span>(([size<span class="op">,</span> m]) <span class="kw">=&gt;</span> m<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({size<span class="op">,</span> <span class="dt">a</span><span class="op">:</span> a[i]<span class="op">,</span> <span class="dt">right</span><span class="op">:</span> (<span class="dv">1</span> <span class="op">+</span> v) <span class="op">/</span> <span class="dv">2</span>})))<span class="op">;</span></span>
+<span id="cb6-168"><a href="#cb6-168" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-169"><a href="#cb6-169" aria-hidden="true" tabindex="-1"></a>theory <span class="op">=</span> [[<span class="fl">0.1379</span><span class="op">,</span> <span class="fl">0.9674</span>]<span class="op">,</span> [<span class="fl">0.1377</span><span class="op">,</span> <span class="fl">0.9715</span>]<span class="op">,</span> [<span class="fl">0.1371</span><span class="op">,</span> <span class="fl">0.9752</span>]<span class="op">,</span> [<span class="fl">0.1361</span><span class="op">,</span> <span class="fl">0.9785</span>]<span class="op">,</span> [<span class="fl">0.1347</span><span class="op">,</span> <span class="fl">0.9813</span>]<span class="op">,</span> [<span class="fl">0.1331</span><span class="op">,</span> <span class="fl">0.9839</span>]<span class="op">,</span> [<span class="fl">0.1312</span><span class="op">,</span> <span class="fl">0.9861</span>]<span class="op">,</span> [<span class="fl">0.129</span><span class="op">,</span> <span class="fl">0.988</span>]<span class="op">,</span> [<span class="fl">0.1267</span><span class="op">,</span> <span class="fl">0.9897</span>]<span class="op">,</span> [<span class="fl">0.1242</span><span class="op">,</span> <span class="fl">0.9912</span>]<span class="op">,</span> [<span class="fl">0.1216</span><span class="op">,</span> <span class="fl">0.9925</span>]<span class="op">,</span> [<span class="fl">0.119</span><span class="op">,</span> <span class="fl">0.9936</span>]<span class="op">,</span> [<span class="fl">0.1162</span><span class="op">,</span> <span class="fl">0.9946</span>]<span class="op">,</span> [<span class="fl">0.1134</span><span class="op">,</span> <span class="fl">0.9954</span>]<span class="op">,</span> [<span class="fl">0.1105</span><span class="op">,</span> <span class="fl">0.9961</span>]<span class="op">,</span> [<span class="fl">0.1077</span><span class="op">,</span> <span class="fl">0.9968</span>]<span class="op">,</span> [<span class="fl">0.1049</span><span class="op">,</span> <span class="fl">0.9973</span>]<span class="op">,</span> [<span class="fl">0.102</span><span class="op">,</span> <span class="fl">0.9977</span>]<span class="op">,</span> [<span class="fl">0.0993</span><span class="op">,</span> <span class="fl">0.9981</span>]<span class="op">,</span> [<span class="fl">0.0965</span><span class="op">,</span> <span class="fl">0.9984</span>]<span class="op">,</span> [<span class="fl">0.0938</span><span class="op">,</span> <span class="fl">0.9987</span>]<span class="op">,</span> [<span class="fl">0.0912</span><span class="op">,</span> <span class="fl">0.9989</span>]<span class="op">,</span> [<span class="fl">0.0887</span><span class="op">,</span> <span class="fl">0.9991</span>]<span class="op">,</span> [<span class="fl">0.0862</span><span class="op">,</span> <span class="fl">0.9993</span>]<span class="op">,</span> [<span class="fl">0.0837</span><span class="op">,</span> <span class="fl">0.9994</span>]<span class="op">,</span> [<span class="fl">0.0814</span><span class="op">,</span> <span class="fl">0.9995</span>]<span class="op">,</span> [<span class="fl">0.0791</span><span class="op">,</span> <span class="fl">0.9996</span>]<span class="op">,</span> [<span class="fl">0.0769</span><span class="op">,</span> <span class="fl">0.9997</span>]<span class="op">,</span> [<span class="fl">0.0748</span><span class="op">,</span> <span class="fl">0.9997</span>]<span class="op">,</span> [<span class="fl">0.0727</span><span class="op">,</span> <span class="fl">0.9998</span>]<span class="op">,</span> [<span class="fl">0.0707</span><span class="op">,</span> <span class="fl">0.9998</span>]<span class="op">,</span> [<span class="fl">0.0688</span><span class="op">,</span> <span class="fl">0.9999</span>]<span class="op">,</span> [<span class="fl">0.067</span><span class="op">,</span> <span class="fl">0.9999</span>]<span class="op">,</span> [<span class="fl">0.0652</span><span class="op">,</span> <span class="fl">0.9999</span>]<span class="op">,</span> [<span class="fl">0.0635</span><span class="op">,</span> <span class="fl">0.9999</span>]<span class="op">,</span> [<span class="fl">0.0618</span><span class="op">,</span> <span class="fl">0.9999</span>]<span class="op">,</span> [<span class="fl">0.0602</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0587</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0572</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0558</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0544</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.053</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0518</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0505</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0493</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0482</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0471</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.046</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0449</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0439</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.043</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.042</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0411</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0402</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0394</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0386</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0378</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.037</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0362</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0355</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0348</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0341</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0334</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0328</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0322</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0315</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.031</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0304</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0298</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0293</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0287</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0282</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0277</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0272</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0268</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0263</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0258</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0254</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.025</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0245</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0241</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0237</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0234</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.023</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0226</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0222</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0219</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0215</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0212</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0209</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0206</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0202</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0199</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0196</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0194</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0191</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0188</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0185</span><span class="op">,</span> <span class="fl">1.0</span>]<span class="op">,</span> [<span class="fl">0.0182</span><span class="op">,</span> <span class="fl">1.0</span>]]<span class="op">.</span><span class="fu">map</span>(([a<span class="op">,</span> m]) <span class="kw">=&gt;</span> ({a<span class="op">,</span> <span class="dt">right</span><span class="op">:</span> (<span class="dv">1</span> <span class="op">+</span> m) <span class="op">/</span> <span class="dv">2</span>}))</span>
+<span id="cb6-170"><a href="#cb6-170" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb6-171"><a href="#cb6-171" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">320</span><span class="op">,</span></span>
+<span id="cb6-172"><a href="#cb6-172" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Memories per switch (α)"</span>}<span class="op">,</span></span>
+<span id="cb6-173"><a href="#cb6-173" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share of switches that stay right"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="fl">0.5</span><span class="op">,</span> <span class="fl">1.01</span>]}<span class="op">,</span></span>
+<span id="cb6-174"><a href="#cb6-174" aria-hidden="true" tabindex="-1"></a>  <span class="dt">color</span><span class="op">:</span> {<span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="st">"50 switches"</span><span class="op">,</span> <span class="st">"300 switches"</span><span class="op">,</span> <span class="st">"2,000 switches"</span><span class="op">,</span> <span class="st">"Theory"</span>]<span class="op">,</span> <span class="dt">range</span><span class="op">:</span> [<span class="st">"#ccc"</span><span class="op">,</span> <span class="st">"#888"</span><span class="op">,</span> INK<span class="op">,</span> RED]}<span class="op">,</span></span>
+<span id="cb6-175"><a href="#cb6-175" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb6-176"><a href="#cb6-176" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([<span class="fl">0.138</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> RED<span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,4"</span>})<span class="op">,</span></span>
+<span id="cb6-177"><a href="#cb6-177" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(collapse<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"a"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"right"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"size"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span>})<span class="op">,</span></span>
+<span id="cb6-178"><a href="#cb6-178" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(theory<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"a"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"right"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> RED<span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">4</span><span class="op">,</span> <span class="dt">strokeOpacity</span><span class="op">:</span> <span class="fl">0.85</span>})</span>
+<span id="cb6-179"><a href="#cb6-179" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb6-180"><a href="#cb6-180" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-6-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-6-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-6-3" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>Look at the three sizes. A small network fails gradually. A big one falls off a cliff. That’s a <strong>phase transition</strong>, the same kind of thing as water freezing. One molecule of water can’t be frozen. Freezing only exists when there are enormous numbers of them together, and then it happens at an exact temperature.</p>
+<p>Nobody programmed a breaking point into this network. You won’t find 0.138 anywhere in the rule. It only appears when a lot of simple things are put together. That’s what people mean by <strong>emergence</strong>.</p>
+<h2 id="change-one-line-and-you-get-modern-ai">Change one line, and you get modern AI</h2>
+<p>The old network adds up <em>every</em> memory’s vote, so the wrong ones pile up. Here’s a fix: let the memories compete, and give nearly all of the say to the best match.</p>
+<p>Start with what you have, <span class="math inline">\(q\)</span> (a damaged picture, or a question). Then:</p>
+<ol type="1">
+<li><strong>Compare.</strong> Score every memory by how well it matches: <span class="math inline">\(x^k \cdot q\)</span>.</li>
+<li><strong>Compete.</strong> Turn the scores into shares that add up to 100%, with the best matches taking most of it. The function that does this is called <strong>softmax</strong>.</li>
+<li><strong>Blend.</strong> Average the memories using those shares.</li>
+</ol>
+<p><span class="math display">\[
+q^{\text{new}} = \sum_{k} p_k\, x^k, \qquad p_k = \frac{e^{\beta\, x^k \cdot q}}{\sum_{m} e^{\beta\, x^m \cdot q}} .
+\]</span></p>
+<p>The number <span class="math inline">\(\beta\)</span> sets how sharp the competition is. Try it. The word “it” in this sentence is trying to work out what it refers to:</p>
+<p><em>The animal didn’t cross the street because <strong>it</strong> was too tired.</em></p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb7" data-startfrom="205" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 204;"><span id="cb7-205"><a href="#cb7-205" aria-hidden="true" tabindex="-1"></a>viewof sharp <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">0</span><span class="op">,</span> <span class="dv">4</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="fl">0.1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Sharpness (β)"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb8" data-startfrom="210" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 209;"><span id="cb8-210"><a href="#cb8-210" aria-hidden="true" tabindex="-1"></a>shares <span class="op">=</span> {</span>
+<span id="cb8-211"><a href="#cb8-211" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> scores <span class="op">=</span> [[<span class="st">"animal"</span><span class="op">,</span> <span class="fl">2.0</span>]<span class="op">,</span> [<span class="st">"street"</span><span class="op">,</span> <span class="fl">1.2</span>]<span class="op">,</span> [<span class="st">"tired"</span><span class="op">,</span> <span class="fl">0.9</span>]<span class="op">,</span> [<span class="st">"cross"</span><span class="op">,</span> <span class="fl">0.3</span>]<span class="op">,</span> [<span class="st">"because"</span><span class="op">,</span> <span class="dv">0</span>]]<span class="op">;</span></span>
+<span id="cb8-212"><a href="#cb8-212" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> total <span class="op">=</span> d3<span class="op">.</span><span class="fu">sum</span>(scores<span class="op">,</span> d <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(sharp <span class="op">*</span> d[<span class="dv">1</span>]))<span class="op">;</span></span>
+<span id="cb8-213"><a href="#cb8-213" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> scores<span class="op">.</span><span class="fu">map</span>(([word<span class="op">,</span> v]) <span class="kw">=&gt;</span> ({word<span class="op">,</span> <span class="dt">share</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(sharp <span class="op">*</span> v) <span class="op">/</span> total}))<span class="op">;</span></span>
+<span id="cb8-214"><a href="#cb8-214" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-215"><a href="#cb8-215" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb8-216"><a href="#cb8-216" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">230</span><span class="op">,</span></span>
+<span id="cb8-217"><a href="#cb8-217" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">80</span><span class="op">,</span></span>
+<span id="cb8-218"><a href="#cb8-218" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share of the attention"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]}<span class="op">,</span></span>
+<span id="cb8-219"><a href="#cb8-219" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="kw">null</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> shares<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">word</span>)}<span class="op">,</span></span>
+<span id="cb8-220"><a href="#cb8-220" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">barX</span>(shares<span class="op">,</span> {<span class="dt">y</span><span class="op">:</span> <span class="st">"word"</span><span class="op">,</span> <span class="dt">x</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">word</span> <span class="op">===</span> <span class="st">"animal"</span> <span class="op">?</span> RED <span class="op">:</span> SOFT})<span class="op">,</span> Plot<span class="op">.</span><span class="fu">ruleX</span>([<span class="dv">0</span>])]</span>
+<span id="cb8-221"><a href="#cb8-221" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-8-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-8-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>(I made up these scores to show how the rule works. A real model learns them.)</p>
+<p>If you’ve seen the famous formula behind ChatGPT, this may look familiar:</p>
+<p><span class="math display">\[
+\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt d}\right) V .
+\]</span></p>
+<p>It’s the same rule. <span class="math inline">\(Q\)</span> is what you’re asking about, <span class="math inline">\(K\)</span> is what you compare it to, <span class="math inline">\(V\)</span> is what you blend, and <span class="math inline">\(\beta\)</span> is <span class="math inline">\(1/\sqrt d\)</span>. In 2020, a group led by Hubert Ramsauer and Sepp Hochreiter <a href="https://arxiv.org/abs/2008.02217">showed</a> that the attention step in modern AI <em>is</em> the update rule of a modern Hopfield network.</p>
+<div class="derivation">
+<p><strong>Derivation.</strong> <em>This rule rolls downhill too.</em></p>
+<p>Give each state <span class="math inline">\(q\)</span> the energy</p>
+<p><span class="math display">\[
+E(q) = \frac12 \|q\|^2 - \frac1\beta \ln \sum_k e^{\beta\, x^k \cdot q} .
+\]</span></p>
+<p>Take its slope. The first term gives <span class="math inline">\(q\)</span>. By the chain rule, the second gives the softmax average:</p>
+<p><span class="math display">\[
+\nabla E(q) = q - \sum_k \frac{e^{\beta\, x^k \cdot q}}{\sum_m e^{\beta\, x^m \cdot q}}\; x^k = q - q^{\text{new}} .
+\]</span></p>
+<p>So <span class="math inline">\(q^{\text{new}} = q - \nabla E(q)\)</span>. The attention rule is one step straight downhill, and it stops exactly where the ground is flat.</p>
+<p><span class="qed alone">∎</span></p>
+</div>
+<p>How much better is it? I took 64 switches, stored more and more random memories, flipped 15% of one, and asked both rules to repair it:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb9" data-startfrom="257" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 256;"><span id="cb9-257"><a href="#cb9-257" aria-hidden="true" tabindex="-1"></a>versus <span class="op">=</span> {</span>
+<span id="cb9-258"><a href="#cb9-258" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> P <span class="op">=</span> [<span class="dv">1</span><span class="op">,</span> <span class="dv">2</span><span class="op">,</span> <span class="dv">4</span><span class="op">,</span> <span class="dv">8</span><span class="op">,</span> <span class="dv">16</span><span class="op">,</span> <span class="dv">32</span><span class="op">,</span> <span class="dv">64</span><span class="op">,</span> <span class="dv">128</span><span class="op">,</span> <span class="dv">256</span><span class="op">,</span> <span class="dv">512</span><span class="op">,</span> <span class="dv">1024</span><span class="op">,</span> <span class="dv">2048</span><span class="op">,</span> <span class="dv">4096</span><span class="op">,</span> <span class="dv">8192</span><span class="op">,</span> <span class="dv">16384</span>]<span class="op">;</span></span>
+<span id="cb9-259"><a href="#cb9-259" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> old <span class="op">=</span> [<span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">0.998</span><span class="op">,</span> <span class="fl">0.947</span><span class="op">,</span> <span class="fl">0.572</span><span class="op">,</span> <span class="fl">0.371</span><span class="op">,</span> <span class="fl">0.332</span><span class="op">,</span> <span class="fl">0.241</span><span class="op">,</span> <span class="fl">0.229</span><span class="op">,</span> <span class="fl">0.193</span><span class="op">,</span> <span class="fl">0.183</span>]<span class="op">,</span> soft <span class="op">=</span> [<span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">0.988</span><span class="op">,</span> <span class="fl">0.986</span><span class="op">,</span> <span class="fl">0.988</span><span class="op">,</span> <span class="fl">1.0</span><span class="op">,</span> <span class="fl">0.988</span><span class="op">,</span> <span class="fl">0.989</span><span class="op">,</span> <span class="fl">0.986</span>]<span class="op">;</span></span>
+<span id="cb9-260"><a href="#cb9-260" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> [<span class="op">...</span>old<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">rule</span><span class="op">:</span> <span class="st">"Majority vote (1982)"</span><span class="op">,</span> <span class="dt">P</span><span class="op">:</span> P[i]<span class="op">,</span> <span class="dt">right</span><span class="op">:</span> (<span class="dv">1</span> <span class="op">+</span> v) <span class="op">/</span> <span class="dv">2</span>}))<span class="op">,</span> <span class="op">...</span>soft<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">rule</span><span class="op">:</span> <span class="st">"Attention"</span><span class="op">,</span> <span class="dt">P</span><span class="op">:</span> P[i]<span class="op">,</span> <span class="dt">right</span><span class="op">:</span> (<span class="dv">1</span> <span class="op">+</span> v) <span class="op">/</span> <span class="dv">2</span>}))]<span class="op">;</span></span>
+<span id="cb9-261"><a href="#cb9-261" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-262"><a href="#cb9-262" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb9-263"><a href="#cb9-263" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">280</span><span class="op">,</span></span>
+<span id="cb9-264"><a href="#cb9-264" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">"log"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Memories stored in 64 switches (log scale)"</span><span class="op">,</span> <span class="dt">ticks</span><span class="op">:</span> [<span class="dv">1</span><span class="op">,</span> <span class="dv">10</span><span class="op">,</span> <span class="dv">100</span><span class="op">,</span> <span class="dv">1000</span><span class="op">,</span> <span class="dv">10000</span>]<span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">","</span>}<span class="op">,</span></span>
+<span id="cb9-265"><a href="#cb9-265" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share repaired correctly"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="fl">0.5</span><span class="op">,</span> <span class="fl">1.01</span>]}<span class="op">,</span></span>
+<span id="cb9-266"><a href="#cb9-266" aria-hidden="true" tabindex="-1"></a>  <span class="dt">color</span><span class="op">:</span> {<span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="st">"Majority vote (1982)"</span><span class="op">,</span> <span class="st">"Attention"</span>]<span class="op">,</span> <span class="dt">range</span><span class="op">:</span> [<span class="st">"#888"</span><span class="op">,</span> RED]}<span class="op">,</span></span>
+<span id="cb9-267"><a href="#cb9-267" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">line</span>(versus<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"P"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"right"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"rule"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="fl">2.5</span>})<span class="op">,</span> Plot<span class="op">.</span><span class="fu">dot</span>(versus<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"P"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"right"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"rule"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">3</span>})]</span>
+<span id="cb9-268"><a href="#cb9-268" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-9-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-9-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>The old rule gives out after about nine. The new one still works with 16,000. There’s a price, though: it has to keep a full copy of every memory to compare against, while the old one squeezed them all into the same connections.</p>
+<h2 id="so-where-is-paris">So where is Paris?</h2>
+<p>A chatbot uses both ideas, for two different things.</p>
+<ul>
+<li><strong>What you just told it.</strong> Your conversation sits in front of the model, and attention looks back over it for whatever matches. That’s the new rule.</li>
+<li><strong>What it learned in training.</strong> That was pressed into billions of connection strengths, a bit like the old network. Every connection holds a little of many facts, and no fact has a place of its own.</li>
+</ul>
+<p>The second part is only <em>like</em> the old network. A real model has many layers, and it’s trained by a different method. But the lesson carries over: a memory doesn’t have to be a thing in a place. It can be a pattern in how everything is connected.</p>
+<h2 id="what-nobody-can-tell-you-yet">What nobody can tell you yet</h2>
+<p>For the small network, we know exactly when it fails. Give me the number of switches, and I can tell you when it will break. For a model like ChatGPT, <strong>nobody has a formula like that.</strong> We can’t yet work out from the math what the next, bigger model will suddenly be able to do.</p>
+<p>We can’t even agree that it’s sudden. In 2022, researchers reported abilities that seemed to appear out of nowhere as models grew. In 2023, a Stanford group <a href="https://arxiv.org/abs/2304.15004">argued</a> that much of this comes from how the ability is <em>scored</em>. Here’s how that can happen. Say a model gets each step of a problem right with probability <span class="math inline">\(p\)</span>, and you only give credit for ten right in a row:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb10" data-startfrom="289" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 288;"><span id="cb10-289"><a href="#cb10-289" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">0</span><span class="op">,</span> <span class="fl">1.0001</span><span class="op">,</span> <span class="fl">0.01</span>)<span class="op">.</span><span class="fu">flatMap</span>(p <span class="kw">=&gt;</span> [{p<span class="op">,</span> <span class="dt">what</span><span class="op">:</span> <span class="st">"Each step"</span><span class="op">,</span> <span class="dt">v</span><span class="op">:</span> p}<span class="op">,</span> {p<span class="op">,</span> <span class="dt">what</span><span class="op">:</span> <span class="st">"All ten in a row"</span><span class="op">,</span> <span class="dt">v</span><span class="op">:</span> p <span class="op">**</span> <span class="dv">10</span>}])</span>
+<span id="cb10-290"><a href="#cb10-290" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb10-291"><a href="#cb10-291" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">280</span><span class="op">,</span></span>
+<span id="cb10-292"><a href="#cb10-292" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Chance of getting one step right (p)"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span>}<span class="op">,</span></span>
+<span id="cb10-293"><a href="#cb10-293" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Score"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb10-294"><a href="#cb10-294" aria-hidden="true" tabindex="-1"></a>  <span class="dt">color</span><span class="op">:</span> {<span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="st">"Each step"</span><span class="op">,</span> <span class="st">"All ten in a row"</span>]<span class="op">,</span> <span class="dt">range</span><span class="op">:</span> [<span class="st">"#888"</span><span class="op">,</span> RED]}<span class="op">,</span></span>
+<span id="cb10-295"><a href="#cb10-295" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [Plot<span class="op">.</span><span class="fu">line</span>(steps<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"p"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"v"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"what"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="fl">2.5</span>})]</span>
+<span id="cb10-296"><a href="#cb10-296" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-10-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-10-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>The model improves steadily (grey), but the score sits near zero and then shoots up (red). Same model, same progress. Whether every surprise can be explained this way is still being argued.</p>
+<p>Physics has been here before. Superconductivity, where electricity flows with no resistance at all, was discovered in 1911. Everyone could <em>see</em> it. The equations for a single electron were settled in the 1920s. But nobody could explain why so many electrons together would do that until 1957.</p>
+<p>With AI, we’re somewhere in the middle of that story. The parts are simple, and you’ve now seen the main one. What billions of them do together is still an open question.</p>
+<h2 id="the-takeaway">The takeaway</h2>
+<p>An AI doesn’t keep facts the way a computer keeps files. Simple parts, connected the right way, can remember things that aren’t written anywhere. In a small network, we can predict exactly when that works and when it breaks. In the big ones, we built it before we understood it.</p>
+<div class="next">
+<p>Next: <a href="benfords">Humans can’t fake randomness</a></p>
+</div>
+<div class="cell hidden">
+<div class="sourceCode cell-code hidden" id="cb11" data-startfrom="314" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 313;"><span id="cb11-314"><a href="#cb11-314" aria-hidden="true" tabindex="-1"></a><span class="co">// chance that a standard bell curve lands above z (Abramowitz and Stegun 7.1.26)</span></span>
+<span id="cb11-315"><a href="#cb11-315" aria-hidden="true" tabindex="-1"></a>tail <span class="op">=</span> z <span class="kw">=&gt;</span> { <span class="kw">const</span> x <span class="op">=</span> z <span class="op">/</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">SQRT2</span><span class="op">,</span> t <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> <span class="fl">0.3275911</span> <span class="op">*</span> x)<span class="op">;</span> <span class="cf">return</span> <span class="fl">0.5</span> <span class="op">*</span> t <span class="op">*</span> (<span class="fl">0.254829592</span> <span class="op">+</span> t <span class="op">*</span> (<span class="op">-</span><span class="fl">0.284496736</span> <span class="op">+</span> t <span class="op">*</span> (<span class="fl">1.421413741</span> <span class="op">+</span> t <span class="op">*</span> (<span class="op">-</span><span class="fl">1.453152027</span> <span class="op">+</span> t <span class="op">*</span> <span class="fl">1.061405429</span>)))) <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">exp</span>(<span class="op">-</span>x <span class="op">*</span> x)<span class="op">;</span> }</span></code></pre></div>
+<div class="cell-output cell-output-display hidden">
+<div id="ojs-cell-11" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell hidden">
+<div class="sourceCode cell-code hidden" id="cb12" data-startfrom="322" data-source-offset="-89"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 321;"><span id="cb12-322"><a href="#cb12-322" aria-hidden="true" tabindex="-1"></a>pageWidth <span class="op">=</span> Generators<span class="op">.</span><span class="fu">observe</span>(notify <span class="kw">=&gt;</span> {</span>
+<span id="cb12-323"><a href="#cb12-323" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> measure <span class="op">=</span> () <span class="kw">=&gt;</span> <span class="fu">notify</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">660</span><span class="op">,</span> <span class="bu">document</span><span class="op">.</span><span class="at">body</span><span class="op">.</span><span class="at">clientWidth</span> <span class="op">-</span> <span class="dv">44</span>))<span class="op">;</span></span>
+<span id="cb12-324"><a href="#cb12-324" aria-hidden="true" tabindex="-1"></a>  <span class="fu">measure</span>()<span class="op">;</span></span>
+<span id="cb12-325"><a href="#cb12-325" aria-hidden="true" tabindex="-1"></a>  <span class="bu">window</span><span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">"resize"</span><span class="op">,</span> measure)<span class="op">;</span></span>
+<span id="cb12-326"><a href="#cb12-326" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> () <span class="kw">=&gt;</span> <span class="bu">window</span><span class="op">.</span><span class="fu">removeEventListener</span>(<span class="st">"resize"</span><span class="op">,</span> measure)<span class="op">;</span></span>
+<span id="cb12-327"><a href="#cb12-327" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb12-328"><a href="#cb12-328" aria-hidden="true" tabindex="-1"></a>chart <span class="op">=</span> options <span class="kw">=&gt;</span> Plot<span class="op">.</span><span class="fu">plot</span>({<span class="dt">width</span><span class="op">:</span> pageWidth<span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">56</span><span class="op">,</span> <span class="dt">marginTop</span><span class="op">:</span> <span class="dv">34</span><span class="op">,</span> <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">42</span><span class="op">,</span> <span class="op">...</span>options})</span>
+<span id="cb12-329"><a href="#cb12-329" aria-hidden="true" tabindex="-1"></a><span class="co">// Tidy ticks for log axes: powers of ten, or plain round numbers when the range is small.</span></span>
+<span id="cb12-330"><a href="#cb12-330" aria-hidden="true" tabindex="-1"></a>decades <span class="op">=</span> values <span class="kw">=&gt;</span> {</span>
+<span id="cb12-331"><a href="#cb12-331" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> [a<span class="op">,</span> b] <span class="op">=</span> d3<span class="op">.</span><span class="fu">extent</span>(values)<span class="op">,</span> lo <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">ceil</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(a) <span class="op">-</span> <span class="fl">1e-9</span>)<span class="op">,</span> hi <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">floor</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(b) <span class="op">+</span> <span class="fl">1e-9</span>)<span class="op">;</span></span>
+<span id="cb12-332"><a href="#cb12-332" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> step <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">1</span><span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">ceil</span>((hi <span class="op">-</span> lo) <span class="op">/</span> <span class="dv">6</span>))<span class="op">;</span></span>
+<span id="cb12-333"><a href="#cb12-333" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> t <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(lo<span class="op">,</span> hi <span class="op">+</span> <span class="dv">1</span>)<span class="op">.</span><span class="fu">filter</span>(k <span class="kw">=&gt;</span> k <span class="op">%</span> step <span class="op">===</span> <span class="dv">0</span>)<span class="op">.</span><span class="fu">map</span>(k <span class="kw">=&gt;</span> <span class="op">+</span>(<span class="st">"1e"</span> <span class="op">+</span> k))<span class="op">;</span></span>
+<span id="cb12-334"><a href="#cb12-334" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> t<span class="op">.</span><span class="at">length</span> <span class="op">&gt;=</span> <span class="dv">3</span> <span class="op">?</span> t <span class="op">:</span> d3<span class="op">.</span><span class="fu">ticks</span>(a<span class="op">,</span> b<span class="op">,</span> <span class="dv">5</span>)<span class="op">.</span><span class="fu">filter</span>(v <span class="kw">=&gt;</span> v <span class="op">&gt;</span> <span class="dv">0</span>)<span class="op">;</span></span>
+<span id="cb12-335"><a href="#cb12-335" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-336"><a href="#cb12-336" aria-hidden="true" tabindex="-1"></a>power <span class="op">=</span> v <span class="kw">=&gt;</span> v <span class="op">&gt;=</span> <span class="fl">0.01</span> <span class="op">&amp;&amp;</span> v <span class="op">&lt;</span> <span class="fl">1e6</span> <span class="op">?</span> d3<span class="op">.</span><span class="fu">format</span>(<span class="st">","</span>)(v) <span class="op">:</span> <span class="st">"10"</span> <span class="op">+</span> d3<span class="op">.</span><span class="fu">format</span>(<span class="st">".0e"</span>)(v)<span class="op">.</span><span class="fu">split</span>(<span class="st">"e"</span>)[<span class="dv">1</span>]<span class="op">.</span><span class="fu">replace</span>(<span class="st">"+"</span><span class="op">,</span> <span class="st">""</span>)<span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">[-−\d]</span><span class="ss">/g</span><span class="op">,</span> c <span class="kw">=&gt;</span> <span class="st">"⁻⁻⁰¹²³⁴⁵⁶⁷⁸⁹"</span>[<span class="st">"-−0123456789"</span><span class="op">.</span><span class="fu">indexOf</span>(c)])</span>
+<span id="cb12-337"><a href="#cb12-337" aria-hidden="true" tabindex="-1"></a>dollars <span class="op">=</span> v <span class="kw">=&gt;</span> <span class="st">"$"</span> <span class="op">+</span> (v <span class="op">&gt;=</span> <span class="fl">0.01</span> <span class="op">&amp;&amp;</span> v <span class="op">&lt;</span> <span class="dv">1</span> <span class="op">?</span> v<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">2</span>) <span class="op">:</span> <span class="fu">power</span>(v))</span>
+<span id="cb12-338"><a href="#cb12-338" aria-hidden="true" tabindex="-1"></a>RED <span class="op">=</span> <span class="st">"#b81221"</span></span>
+<span id="cb12-339"><a href="#cb12-339" aria-hidden="true" tabindex="-1"></a>INK <span class="op">=</span> <span class="st">"#111"</span></span>
+<span id="cb12-340"><a href="#cb12-340" aria-hidden="true" tabindex="-1"></a>SOFT <span class="op">=</span> <span class="st">"#c4c4c4"</span></span></code></pre></div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-12-8" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBndWVzcyA9IElucHV0cy5yYWRpbyhbXG4gIFwiQS4gSW4gYSBkYXRhYmFzZSwgd2hlcmUgaXQgbG9va3MgdGhpbmdzIHVwXCIsXG4gIFwiQi4gSW4gb25lIHBhcnRpY3VsYXIgc3BvdCwgbGlrZSBhIGZpbGUgaW4gYSBmb2xkZXJcIixcbiAgXCJDLiBOb3doZXJlIGluIHBhcnRpY3VsYXIsIHNwcmVhZCBvdXQgb3ZlciBhIGh1Z2UgbnVtYmVyIG9mIGNvbm5lY3Rpb25zXCJcbl0sIHtsYWJlbDogXCJZb3VyIGd1ZXNzXCJ9KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0yIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiZ3Vlc3MgPT09IG51bGwgPyBtZGAqUGljayBhbiBhbnN3ZXIgdG8gY29udGludWUuKmAgOlxuZ3Vlc3Muc3RhcnRzV2l0aChcIkNcIikgPyBtZGAqKkMgaXMgdGhlIGNsb3Nlc3QuKiogU29tZSBwYXJ0cyBtYXR0ZXIgbW9yZSB0aGFuIG90aGVycyBmb3IgYSBnaXZlbiBmYWN0LCBidXQgdGhlcmXigJlzIG5vIGxpbmUgYW55d2hlcmUgdGhhdCBzYXlzIOKAnEZyYW5jZTogUGFyaXMu4oCdYCA6XG5tZGAqKkl04oCZcyBjbG9zZXN0IHRvIEMuKiogU29tZSBjaGF0Ym90cyBjYW4gYWxzbyBzZWFyY2ggdGhlIHdlYiwgYnV0IHRoZSBBSSBpdHNlbGYgaGFzIG5vIGxpbmUgYW55d2hlcmUgdGhhdCBzYXlzIOKAnEZyYW5jZTogUGFyaXMu4oCdIFdoYXQgaXQgbGVhcm5lZCBpcyBzcHJlYWQgb3ZlciBiaWxsaW9ucyBvZiBudW1iZXJzLmBcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMyIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBsb2FkID0gSW5wdXRzLnJhbmdlKFswLjAyLCAwLjVdLCB7dmFsdWU6IDAuMDUsIHN0ZXA6IDAuMDEsIGxhYmVsOiBcIk1lbW9yaWVzIHBlciBzd2l0Y2ggKM6xKVwifSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNCIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImJlbGwgPSBkMy5yYW5nZSgtMS41LCAzLjUwMDEsIDAuMDIpLm1hcCh4ID0+ICh7eCwgeTogTWF0aC5leHAoLSgoeCAtIDEpICoqIDIpIC8gKDIgKiBsb2FkKSkgLyBNYXRoLnNxcnQoMiAqIE1hdGguUEkgKiBsb2FkKX0pKVxud3JvbmdOb3cgPSAxMDAgKiB0YWlsKDEgLyBNYXRoLnNxcnQobG9hZCkpXG5jaGFydCh7XG4gIGhlaWdodDogMjQwLFxuICB4OiB7bGFiZWw6IFwiVm90ZSB0aGUgc3dpdGNoIGhlYXJzIChiZWxvdyAwIGlzIHdyb25nKVwiLCBkb21haW46IFstMS41LCAzLjVdfSxcbiAgeToge2xhYmVsOiBcIkhvdyBvZnRlblwiLCB0aWNrczogW119LFxuICBtYXJrczogW1xuICAgIFBsb3QuYXJlYVkoYmVsbCwge3g6IFwieFwiLCB5OiBcInlcIiwgZmlsbDogXCIjZWVlXCJ9KSxcbiAgICBQbG90LmFyZWFZKGJlbGwuZmlsdGVyKGQgPT4gZC54IDw9IDAuMDAwMSksIHt4OiBcInhcIiwgeTogXCJ5XCIsIGZpbGw6IFJFRH0pLFxuICAgIFBsb3QubGluZShiZWxsLCB7eDogXCJ4XCIsIHk6IFwieVwiLCBzdHJva2U6IElOSywgc3Ryb2tlV2lkdGg6IDJ9KSxcbiAgICBQbG90LnJ1bGVYKFswXSwge3N0cm9rZTogSU5LLCBzdHJva2VEYXNoYXJyYXk6IFwiNCw0XCJ9KSxcbiAgICBQbG90LnJ1bGVZKFswXSlcbiAgXVxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtNSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Im1kYE9uIHRoZSBmaXJzdCBzdGVwLCAke3dyb25nTm93IDwgMC4wMSA/IG1kYCoqZmV3ZXIgdGhhbiAwLjAxJSoqYCA6IG1kYGFib3V0ICoqJHt3cm9uZ05vdy50b0ZpeGVkKHdyb25nTm93IDwgMSA/IDIgOiAxKX0lKipgfSBvZiB0aGUgc3dpdGNoZXMgZ28gd3JvbmcuYFxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC02IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiY29sbGFwc2UgPSB7XG4gIGNvbnN0IGEgPSBbLjAyLC4wNCwuMDYsLjA4LC4xLC4xMSwuMTIsLjEzLC4xNCwuMTUsLjE2LC4xNywuMTgsLjIsLjIyLC4yNV07XG4gIGNvbnN0IHJ1bnMgPSB7XG4gICAgXCI1MCBzd2l0Y2hlc1wiOiBbMS4wLCAxLjAsIDEuMCwgMS4wLCAxLjAsIDAuOTk5LCAwLjk5NCwgMC45OTYsIDAuOTkxLCAwLjk3MiwgMC45NzUsIDAuOTc3LCAwLjk1MiwgMC45MzEsIDAuOSwgMC44NTRdLFxuICAgIFwiMzAwIHN3aXRjaGVzXCI6IFsxLjAsIDEuMCwgMS4wLCAwLjk5OSwgMC45OTksIDAuOTk1LCAwLjk4NywgMC45NzUsIDAuOTY3LCAwLjk0MywgMC44OTQsIDAuODY0LCAwLjc5NCwgMC42OCwgMC41NTYsIDAuNDY0XSxcbiAgICBcIjIsMDAwIHN3aXRjaGVzXCI6IFsxLjAsIDEuMCwgMS4wLCAxLjAsIDAuOTk3LCAwLjk5OCwgMC45OTQsIDAuOTkyLCAwLjc5NSwgMC43MzUsIDAuNzYyLCAwLjQzLCAwLjMxNSwgMC4yOTEsIDAuMjk3LCAwLjI2Ml1cbiAgfTtcbiAgcmV0dXJuIE9iamVjdC5lbnRyaWVzKHJ1bnMpLmZsYXRNYXAoKFtzaXplLCBtXSkgPT4gbS5tYXAoKHYsIGkpID0+ICh7c2l6ZSwgYTogYVtpXSwgcmlnaHQ6ICgxICsgdikgLyAyfSkpKTtcbn1cbnRoZW9yeSA9IFtbMC4xMzc5LCAwLjk2NzRdLCBbMC4xMzc3LCAwLjk3MTVdLCBbMC4xMzcxLCAwLjk3NTJdLCBbMC4xMzYxLCAwLjk3ODVdLCBbMC4xMzQ3LCAwLjk4MTNdLCBbMC4xMzMxLCAwLjk4MzldLCBbMC4xMzEyLCAwLjk4NjFdLCBbMC4xMjksIDAuOTg4XSwgWzAuMTI2NywgMC45ODk3XSwgWzAuMTI0MiwgMC45OTEyXSwgWzAuMTIxNiwgMC45OTI1XSwgWzAuMTE5LCAwLjk5MzZdLCBbMC4xMTYyLCAwLjk5NDZdLCBbMC4xMTM0LCAwLjk5NTRdLCBbMC4xMTA1LCAwLjk5NjFdLCBbMC4xMDc3LCAwLjk5NjhdLCBbMC4xMDQ5LCAwLjk5NzNdLCBbMC4xMDIsIDAuOTk3N10sIFswLjA5OTMsIDAuOTk4MV0sIFswLjA5NjUsIDAuOTk4NF0sIFswLjA5MzgsIDAuOTk4N10sIFswLjA5MTIsIDAuOTk4OV0sIFswLjA4ODcsIDAuOTk5MV0sIFswLjA4NjIsIDAuOTk5M10sIFswLjA4MzcsIDAuOTk5NF0sIFswLjA4MTQsIDAuOTk5NV0sIFswLjA3OTEsIDAuOTk5Nl0sIFswLjA3NjksIDAuOTk5N10sIFswLjA3NDgsIDAuOTk5N10sIFswLjA3MjcsIDAuOTk5OF0sIFswLjA3MDcsIDAuOTk5OF0sIFswLjA2ODgsIDAuOTk5OV0sIFswLjA2NywgMC45OTk5XSwgWzAuMDY1MiwgMC45OTk5XSwgWzAuMDYzNSwgMC45OTk5XSwgWzAuMDYxOCwgMC45OTk5XSwgWzAuMDYwMiwgMS4wXSwgWzAuMDU4NywgMS4wXSwgWzAuMDU3MiwgMS4wXSwgWzAuMDU1OCwgMS4wXSwgWzAuMDU0NCwgMS4wXSwgWzAuMDUzLCAxLjBdLCBbMC4wNTE4LCAxLjBdLCBbMC4wNTA1LCAxLjBdLCBbMC4wNDkzLCAxLjBdLCBbMC4wNDgyLCAxLjBdLCBbMC4wNDcxLCAxLjBdLCBbMC4wNDYsIDEuMF0sIFswLjA0NDksIDEuMF0sIFswLjA0MzksIDEuMF0sIFswLjA0MywgMS4wXSwgWzAuMDQyLCAxLjBdLCBbMC4wNDExLCAxLjBdLCBbMC4wNDAyLCAxLjBdLCBbMC4wMzk0LCAxLjBdLCBbMC4wMzg2LCAxLjBdLCBbMC4wMzc4LCAxLjBdLCBbMC4wMzcsIDEuMF0sIFswLjAzNjIsIDEuMF0sIFswLjAzNTUsIDEuMF0sIFswLjAzNDgsIDEuMF0sIFswLjAzNDEsIDEuMF0sIFswLjAzMzQsIDEuMF0sIFswLjAzMjgsIDEuMF0sIFswLjAzMjIsIDEuMF0sIFswLjAzMTUsIDEuMF0sIFswLjAzMSwgMS4wXSwgWzAuMDMwNCwgMS4wXSwgWzAuMDI5OCwgMS4wXSwgWzAuMDI5MywgMS4wXSwgWzAuMDI4NywgMS4wXSwgWzAuMDI4MiwgMS4wXSwgWzAuMDI3NywgMS4wXSwgWzAuMDI3MiwgMS4wXSwgWzAuMDI2OCwgMS4wXSwgWzAuMDI2MywgMS4wXSwgWzAuMDI1OCwgMS4wXSwgWzAuMDI1NCwgMS4wXSwgWzAuMDI1LCAxLjBdLCBbMC4wMjQ1LCAxLjBdLCBbMC4wMjQxLCAxLjBdLCBbMC4wMjM3LCAxLjBdLCBbMC4wMjM0LCAxLjBdLCBbMC4wMjMsIDEuMF0sIFswLjAyMjYsIDEuMF0sIFswLjAyMjIsIDEuMF0sIFswLjAyMTksIDEuMF0sIFswLjAyMTUsIDEuMF0sIFswLjAyMTIsIDEuMF0sIFswLjAyMDksIDEuMF0sIFswLjAyMDYsIDEuMF0sIFswLjAyMDIsIDEuMF0sIFswLjAxOTksIDEuMF0sIFswLjAxOTYsIDEuMF0sIFswLjAxOTQsIDEuMF0sIFswLjAxOTEsIDEuMF0sIFswLjAxODgsIDEuMF0sIFswLjAxODUsIDEuMF0sIFswLjAxODIsIDEuMF1dLm1hcCgoW2EsIG1dKSA9PiAoe2EsIHJpZ2h0OiAoMSArIG0pIC8gMn0pKVxuY2hhcnQoe1xuICBoZWlnaHQ6IDMyMCxcbiAgeDoge2xhYmVsOiBcIk1lbW9yaWVzIHBlciBzd2l0Y2ggKM6xKVwifSxcbiAgeToge2xhYmVsOiBcIlNoYXJlIG9mIHN3aXRjaGVzIHRoYXQgc3RheSByaWdodFwiLCB0aWNrRm9ybWF0OiBcIiVcIiwgZ3JpZDogdHJ1ZSwgZG9tYWluOiBbMC41LCAxLjAxXX0sXG4gIGNvbG9yOiB7bGVnZW5kOiB0cnVlLCBkb21haW46IFtcIjUwIHN3aXRjaGVzXCIsIFwiMzAwIHN3aXRjaGVzXCIsIFwiMiwwMDAgc3dpdGNoZXNcIiwgXCJUaGVvcnlcIl0sIHJhbmdlOiBbXCIjY2NjXCIsIFwiIzg4OFwiLCBJTkssIFJFRF19LFxuICBtYXJrczogW1xuICAgIFBsb3QucnVsZVgoWzAuMTM4XSwge3N0cm9rZTogUkVELCBzdHJva2VEYXNoYXJyYXk6IFwiNCw0XCJ9KSxcbiAgICBQbG90LmxpbmUoY29sbGFwc2UsIHt4OiBcImFcIiwgeTogXCJyaWdodFwiLCBzdHJva2U6IFwic2l6ZVwiLCBzdHJva2VXaWR0aDogMn0pLFxuICAgIFBsb3QubGluZSh0aGVvcnksIHt4OiBcImFcIiwgeTogXCJyaWdodFwiLCBzdHJva2U6IFJFRCwgc3Ryb2tlV2lkdGg6IDQsIHN0cm9rZU9wYWNpdHk6IDAuODV9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC03IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidmlld29mIHNoYXJwID0gSW5wdXRzLnJhbmdlKFswLCA0XSwge3ZhbHVlOiAxLCBzdGVwOiAwLjEsIGxhYmVsOiBcIlNoYXJwbmVzcyAozrIpXCJ9KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC04IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoic2hhcmVzID0ge1xuICBjb25zdCBzY29yZXMgPSBbW1wiYW5pbWFsXCIsIDIuMF0sIFtcInN0cmVldFwiLCAxLjJdLCBbXCJ0aXJlZFwiLCAwLjldLCBbXCJjcm9zc1wiLCAwLjNdLCBbXCJiZWNhdXNlXCIsIDBdXTtcbiAgY29uc3QgdG90YWwgPSBkMy5zdW0oc2NvcmVzLCBkID0+IE1hdGguZXhwKHNoYXJwICogZFsxXSkpO1xuICByZXR1cm4gc2NvcmVzLm1hcCgoW3dvcmQsIHZdKSA9PiAoe3dvcmQsIHNoYXJlOiBNYXRoLmV4cChzaGFycCAqIHYpIC8gdG90YWx9KSk7XG59XG5jaGFydCh7XG4gIGhlaWdodDogMjMwLFxuICBtYXJnaW5MZWZ0OiA4MCxcbiAgeDoge2xhYmVsOiBcIlNoYXJlIG9mIHRoZSBhdHRlbnRpb25cIiwgdGlja0Zvcm1hdDogXCIlXCIsIGdyaWQ6IHRydWUsIGRvbWFpbjogWzAsIDFdfSxcbiAgeToge2xhYmVsOiBudWxsLCBkb21haW46IHNoYXJlcy5tYXAoZCA9PiBkLndvcmQpfSxcbiAgbWFya3M6IFtQbG90LmJhclgoc2hhcmVzLCB7eTogXCJ3b3JkXCIsIHg6IFwic2hhcmVcIiwgZmlsbDogZCA9PiBkLndvcmQgPT09IFwiYW5pbWFsXCIgPyBSRUQgOiBTT0ZUfSksIFBsb3QucnVsZVgoWzBdKV1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTkiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJ2ZXJzdXMgPSB7XG4gIGNvbnN0IFAgPSBbMSwgMiwgNCwgOCwgMTYsIDMyLCA2NCwgMTI4LCAyNTYsIDUxMiwgMTAyNCwgMjA0OCwgNDA5NiwgODE5MiwgMTYzODRdO1xuICBjb25zdCBvbGQgPSBbMS4wLCAxLjAsIDAuOTk4LCAwLjk0NywgMC41NzIsIDAuMzcxLCAwLjMzMiwgMC4yNDEsIDAuMjI5LCAwLjE5MywgMC4xODNdLCBzb2Z0ID0gWzEuMCwgMS4wLCAxLjAsIDEuMCwgMS4wLCAxLjAsIDEuMCwgMS4wLCAwLjk4OCwgMC45ODYsIDAuOTg4LCAxLjAsIDAuOTg4LCAwLjk4OSwgMC45ODZdO1xuICByZXR1cm4gWy4uLm9sZC5tYXAoKHYsIGkpID0+ICh7cnVsZTogXCJNYWpvcml0eSB2b3RlICgxOTgyKVwiLCBQOiBQW2ldLCByaWdodDogKDEgKyB2KSAvIDJ9KSksIC4uLnNvZnQubWFwKCh2LCBpKSA9PiAoe3J1bGU6IFwiQXR0ZW50aW9uXCIsIFA6IFBbaV0sIHJpZ2h0OiAoMSArIHYpIC8gMn0pKV07XG59XG5jaGFydCh7XG4gIGhlaWdodDogMjgwLFxuICB4OiB7dHlwZTogXCJsb2dcIiwgbGFiZWw6IFwiTWVtb3JpZXMgc3RvcmVkIGluIDY0IHN3aXRjaGVzIChsb2cgc2NhbGUpXCIsIHRpY2tzOiBbMSwgMTAsIDEwMCwgMTAwMCwgMTAwMDBdLCB0aWNrRm9ybWF0OiBcIixcIn0sXG4gIHk6IHtsYWJlbDogXCJTaGFyZSByZXBhaXJlZCBjb3JyZWN0bHlcIiwgdGlja0Zvcm1hdDogXCIlXCIsIGdyaWQ6IHRydWUsIGRvbWFpbjogWzAuNSwgMS4wMV19LFxuICBjb2xvcjoge2xlZ2VuZDogdHJ1ZSwgZG9tYWluOiBbXCJNYWpvcml0eSB2b3RlICgxOTgyKVwiLCBcIkF0dGVudGlvblwiXSwgcmFuZ2U6IFtcIiM4ODhcIiwgUkVEXX0sXG4gIG1hcmtzOiBbUGxvdC5saW5lKHZlcnN1cywge3g6IFwiUFwiLCB5OiBcInJpZ2h0XCIsIHN0cm9rZTogXCJydWxlXCIsIHN0cm9rZVdpZHRoOiAyLjV9KSwgUGxvdC5kb3QodmVyc3VzLCB7eDogXCJQXCIsIHk6IFwicmlnaHRcIiwgZmlsbDogXCJydWxlXCIsIHI6IDN9KV1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTEwIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoic3RlcHMgPSBkMy5yYW5nZSgwLCAxLjAwMDEsIDAuMDEpLmZsYXRNYXAocCA9PiBbe3AsIHdoYXQ6IFwiRWFjaCBzdGVwXCIsIHY6IHB9LCB7cCwgd2hhdDogXCJBbGwgdGVuIGluIGEgcm93XCIsIHY6IHAgKiogMTB9XSlcbmNoYXJ0KHtcbiAgaGVpZ2h0OiAyODAsXG4gIHg6IHtsYWJlbDogXCJDaGFuY2Ugb2YgZ2V0dGluZyBvbmUgc3RlcCByaWdodCAocClcIiwgdGlja0Zvcm1hdDogXCIlXCJ9LFxuICB5OiB7bGFiZWw6IFwiU2NvcmVcIiwgdGlja0Zvcm1hdDogXCIlXCIsIGdyaWQ6IHRydWV9LFxuICBjb2xvcjoge2xlZ2VuZDogdHJ1ZSwgZG9tYWluOiBbXCJFYWNoIHN0ZXBcIiwgXCJBbGwgdGVuIGluIGEgcm93XCJdLCByYW5nZTogW1wiIzg4OFwiLCBSRURdfSxcbiAgbWFya3M6IFtQbG90LmxpbmUoc3RlcHMsIHt4OiBcInBcIiwgeTogXCJ2XCIsIHN0cm9rZTogXCJ3aGF0XCIsIHN0cm9rZVdpZHRoOiAyLjV9KV1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTExIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiLy8gY2hhbmNlIHRoYXQgYSBzdGFuZGFyZCBiZWxsIGN1cnZlIGxhbmRzIGFib3ZlIHogKEFicmFtb3dpdHogYW5kIFN0ZWd1biA3LjEuMjYpXG50YWlsID0geiA9PiB7IGNvbnN0IHggPSB6IC8gTWF0aC5TUVJUMiwgdCA9IDEgLyAoMSArIDAuMzI3NTkxMSAqIHgpOyByZXR1cm4gMC41ICogdCAqICgwLjI1NDgyOTU5MiArIHQgKiAoLTAuMjg0NDk2NzM2ICsgdCAqICgxLjQyMTQxMzc0MSArIHQgKiAoLTEuNDUzMTUyMDI3ICsgdCAqIDEuMDYxNDA1NDI5KSkpKSAqIE1hdGguZXhwKC14ICogeCk7IH1cbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMTIiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiIvLyBDaGFydHM6IGFzIHdpZGUgYXMgdGhlIHRleHQsIGJsYWNrIGFuZCBncmV5LCB3aXRoIHJlZCBmb3IgdGhlIG9uZSB0aGluZyB0aGF0IG1hdHRlcnMuXG5wYWdlV2lkdGggPSBHZW5lcmF0b3JzLm9ic2VydmUobm90aWZ5ID0+IHtcbiAgY29uc3QgbWVhc3VyZSA9ICgpID0+IG5vdGlmeShNYXRoLm1pbig2NjAsIGRvY3VtZW50LmJvZHkuY2xpZW50V2lkdGggLSA0NCkpO1xuICBtZWFzdXJlKCk7XG4gIHdpbmRvdy5hZGRFdmVudExpc3RlbmVyKFwicmVzaXplXCIsIG1lYXN1cmUpO1xuICByZXR1cm4gKCkgPT4gd2luZG93LnJlbW92ZUV2ZW50TGlzdGVuZXIoXCJyZXNpemVcIiwgbWVhc3VyZSk7XG59KVxuY2hhcnQgPSBvcHRpb25zID0+IFBsb3QucGxvdCh7d2lkdGg6IHBhZ2VXaWR0aCwgbWFyZ2luTGVmdDogNTYsIG1hcmdpblRvcDogMzQsIG1hcmdpbkJvdHRvbTogNDIsIC4uLm9wdGlvbnN9KVxuLy8gVGlkeSB0aWNrcyBmb3IgbG9nIGF4ZXM6IHBvd2VycyBvZiB0ZW4sIG9yIHBsYWluIHJvdW5kIG51bWJlcnMgd2hlbiB0aGUgcmFuZ2UgaXMgc21hbGwuXG5kZWNhZGVzID0gdmFsdWVzID0+IHtcbiAgY29uc3QgW2EsIGJdID0gZDMuZXh0ZW50KHZhbHVlcyksIGxvID0gTWF0aC5jZWlsKE1hdGgubG9nMTAoYSkgLSAxZS05KSwgaGkgPSBNYXRoLmZsb29yKE1hdGgubG9nMTAoYikgKyAxZS05KTtcbiAgY29uc3Qgc3RlcCA9IE1hdGgubWF4KDEsIE1hdGguY2VpbCgoaGkgLSBsbykgLyA2KSk7XG4gIGNvbnN0IHQgPSBkMy5yYW5nZShsbywgaGkgKyAxKS5maWx0ZXIoayA9PiBrICUgc3RlcCA9PT0gMCkubWFwKGsgPT4gKyhcIjFlXCIgKyBrKSk7XG4gIHJldHVybiB0Lmxlbmd0aCA+PSAzID8gdCA6IGQzLnRpY2tzKGEsIGIsIDUpLmZpbHRlcih2ID0+IHYgPiAwKTtcbn1cbnBvd2VyID0gdiA9PiB2ID49IDAuMDEgJiYgdiA8IDFlNiA/IGQzLmZvcm1hdChcIixcIikodikgOiBcIjEwXCIgKyBkMy5mb3JtYXQoXCIuMGVcIikodikuc3BsaXQoXCJlXCIpWzFdLnJlcGxhY2UoXCIrXCIsIFwiXCIpLnJlcGxhY2UoL1st4oiSXFxkXS9nLCBjID0+IFwi4oG74oG74oGwwrnCssKz4oG04oG14oG24oG34oG44oG5XCJbXCIt4oiSMDEyMzQ1Njc4OVwiLmluZGV4T2YoYyldKVxuZG9sbGFycyA9IHYgPT4gXCIkXCIgKyAodiA+PSAwLjAxICYmIHYgPCAxID8gdi50b0ZpeGVkKDIpIDogcG93ZXIodikpXG5SRUQgPSBcIiNiODEyMjFcIlxuSU5LID0gXCIjMTExXCJcblNPRlQgPSBcIiNjNGM0YzRcIlxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdndWVzcycpIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdsb2FkJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ3NoYXJwJykifV19
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../topics";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+
+
+
+
+</body></html>

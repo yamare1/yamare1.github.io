@@ -233,7 +233,9 @@
       }
       keep = 1 - (3 * HAIRS - 2) * sd * sd / size;
       return [out];
-    }}
+    }},
+    // 9. A network of switches that remembers pictures. Only in its own post, where you can play with it.
+    {name: "memory", gain: 2.1, make: () => []}
   ];
 
   // ---------- the graphics card places every grain ----------
@@ -416,6 +418,13 @@
       int j = MINE + (red ? 0 : GRID) + int(at);
       return vec4(x * reach, mix(D(j), D(j + 1), fract(at)) * 0.56 + r.z * (red ? 0.0055 : 0.003), 0.0, red ? 1.0 : 0.0);
     }
+    vec4 playMemory(int i) {
+      int cx = int(r.x * 55.999), cy = int(r.y * 35.999), k = cy * 56 + cx;
+      if (h.x > D(MINE + k)) return GONE;
+      vec2 f = fract(vec2(h.y * 7.13, h.y * 91.7) + 0.05 * time);
+      vec2 p = (vec2(float(cx), float(cy)) + 0.04 + 0.92 * f - vec2(28.0, 18.0)) * 0.0495;
+      return vec4(p.x, -p.y, 0.0, D(MINE + 2016 + k));
+    }
     vec4 playStrings(int i) {
       bool top = i % 5 == 0 && h.x > knob.x; int k = top ? 455 - (i / 5) % 14 : int(r.y * 455.999);
       float late = fract(float(k) * 0.61803), m = smoother(clamp(knob.x * 1.6 - 0.6 * late, 0.0, 1.0)), v = mix(D(MINE + k), D(MINE + 456 + k), m), x = 2.0 * fract(r.x + 0.02 * time) - 1.0;
@@ -423,7 +432,7 @@
       return vec4(x * 1.05 * wide, y, 0.0, smoothstep(0.412, 0.43, v));
     }
     vec4 place(int s, float t, int i) {
-      if (play == 1) return s == 1 ? playCollatz(i) : s == 2 ? playFortunes(i) : s == 3 ? playOverfit(i) : s == 4 ? playStrings(i) : s == 6 ? playDice(i) : playStein(i);
+      if (play == 1) return s == 1 ? playCollatz(i) : s == 2 ? playFortunes(i) : s == 3 ? playOverfit(i) : s == 4 ? playStrings(i) : s == 6 ? playDice(i) : s == 8 ? playMemory(i) : playStein(i);
       if (s == 0) return dims > 0.0 ? orange(i) : ball(t); if (s == 1) return collatz(t, i); if (s == 2) return fortunes(t, i); if (s == 3) return overfit(t, i);
       if (s == 4) return strings(t, i); if (s == 5) return benford(t, i); if (s == 6) return dice(t, i); return stein(t, i);
     }
@@ -497,7 +506,7 @@
   let queue = [], now = asked >= 0 ? asked : names.indexOf("stein"), old = -1, clock = 0, oldClock = 0, time = 0;
   function next() {
     if (!queue.length) {
-      queue = names.map((_, i) => i);
+      queue = names.map((_, i) => i).filter(i => names[i] !== "memory");
       for (let i = queue.length - 1; i > 0; i--) { const j = floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
       if (queue[0] === now) queue.push(queue.shift());
       if (time < 2 * SCENE) queue = queue.filter(i => i !== now);
@@ -754,6 +763,81 @@
           line.forEach((y, i) => { if (y === null) { up = true; return; } pen[up ? "moveTo" : "lineTo"](X(X0(i) * R), Y(y * HIGH)); up = false; });
           pen.strokeStyle = "#111"; pen.lineWidth = 3; pen.lineCap = pen.lineJoin = "round"; pen.stroke();
           xs.forEach((x, i) => { pen.beginPath(); pen.arc(X(x * R), Y(ys[i] * HIGH), 5, 0, 2 * PI); pen.fillStyle = "#fff"; pen.fill(); pen.lineWidth = 1.7; pen.strokeStyle = "#111"; pen.stroke(); });
+        }
+      };
+    },
+
+    // 2,016 switches that remember pictures. Draw on one and let go, and it repairs itself.
+    memory() {
+      const W = 56, H = 36, N = W * H, CELL = 0.0495, REAL = 5, MOST = 455;
+      const store = new Int8Array(MOST * N), state = new Int8Array(N), match = new Float64Array(MOST), shade = new Float32Array(2 * N);
+      let P = REAL, which = 0, drawing = false, running = false, quiet = 0, wait = 0, debt = 0, broken = 0, spare = [], last = null, pushed = false;
+      const pictures = [
+        (x, y) => { const d = Math.hypot(x, y); return d < 16.5 && !(Math.hypot(abs(x) - 6, y + 4.5) < 2.6) && !(abs(Math.hypot(x, y - 0.5) - 9.5) < 1.5 && y > 3.5); },          // a face
+        (x, y) => { const u = x / 14, v = -(y - 1.5) / 14; return (u * u + v * v - 0.62) ** 3 - 1.1 * u * u * v * v * v < 0 || abs(x) > 24.5 || abs(y) > 15.5; },          // a heart in a frame
+        (x, y) => sin(0.62 * y + 2.2 * sin(0.17 * x)) > 0,                                                                    // waves
+        (x, y) => sin(0.58 * Math.hypot(x, y) + Math.atan2(y, x)) > 0,                                                          // a spiral
+        (x, y) => (Math.floor((x + 28) / 8) + Math.floor((y + 18) / 9)) % 2 === 0                                              // a chessboard
+      ];
+      const right = () => { let n = 0; for (let i = 0; i < N; i++) if (state[i] === store[which * N + i]) n++; return n; };
+      const compare = () => { for (let k = 0; k < P; k++) { let v = 0; const o = k * N; for (let i = 0; i < N; i++) v += store[o + i] * state[i]; match[k] = v; } };
+      const put = (i, v) => { if (state[i] === v) return false; state[i] = v; for (let k = 0; k < P; k++) match[k] += 2 * v * store[k * N + i]; return true; };
+      const vote = i => { let h = -P * state[i]; for (let k = 0; k < P; k++) h += store[k * N + i] * match[k]; return h; };       // every other switch votes, weighted by how often they agreed
+      const settle = () => { let n = 0; for (let j = 0; j < 220; j++) { const i = floor(Math.random() * N), h = vote(i); if (h !== 0 && put(i, h > 0 ? 1 : -1)) n++; } return n; };
+      const percent = () => { const v = 100 * right() / N; return v === 100 ? "100" : v > 99 ? min(99.9, v).toFixed(1) : v.toFixed(0); };
+      const go = after => { running = true; quiet = 0; wait = after; broken = N - right(); };
+      const load = k => { which = k; for (let i = 0; i < N; i++) state[i] = store[k * N + i]; compare(); };
+      const next = () => { load((which + 1) % REAL); pushed = false; alive(1); if (P > REAL) { go(0.6); talk("busy"); } else { running = false; talk("start"); } };
+      const wreck = () => { for (let i = 0; i < N; i++) if (Math.random() < 0.33) put(i, -state[i]); go(1.1); pushed = false; talk("busy"); };
+      const more = () => { P = min(MOST, P + 75); compare(); go(0.3); pushed = true; talk("busy"); };
+      const forget = () => { P = REAL; load(which); go(0.2); pushed = false; talk("start"); };
+      const count = () => P.toLocaleString("en-US");
+      function talk(mood) {
+        if (mood === "start") say(P === REAL ? which ? "The same switches remember this one too. <b>Draw all over it</b>, then let go." : "These 2,016 switches remember <b>five</b> pictures. This is one of them. <b>Draw all over it</b>, then let go." : "Still storing <b>" + count() + "</b> memories. Draw on this one, or add more.");
+        if (mood === "draw") say("Red is wrong. Make a mess, then let go.");
+        if (mood === "busy") say(pushed ? "Now it's storing <b>" + count() + "</b> memories." : "No one is helping it. Each switch just listens to the others.");
+        if (mood === "done") {
+          const n = right(), bad = n / N < 0.9;
+          say(bad ? "<b>It broke.</b> With <b>" + count() + "</b> memories, only <b>" + percent() + "%</b> of the switches are right, and coin flips would get 50%. The breaking point is about 278."
+            : pushed ? "<b>" + count() + "</b> memories stored, and the picture is still <b>" + percent() + "%</b> right. Keep going."
+            : broken ? "It started with <b>" + broken + "</b> wrong switches and ended <b>" + percent() + "%</b> right, all by itself." : "Still <b>" + percent() + "%</b> right.");
+          const out = bad || P === MOST;
+          buttons([out ? ["Forget the extras", forget] : ["Add 75 memories", more], ["Wreck it", wreck], ["Next picture", next]]);
+        }
+        if (mood === "start") buttons([["Wreck it", wreck], ["Add 75 memories", more], ["Next picture", next]]);
+      }
+      const brush = e => {
+        const [x, y] = spot(e), at = [x / CELL + W / 2, -y / CELL + H / 2], from = last || at, steps = Math.ceil(Math.hypot(at[0] - from[0], at[1] - from[1])) + 1;
+        for (let t = 1; t <= steps; t++) {
+          const cx = from[0] + (at[0] - from[0]) * t / steps, cy = from[1] + (at[1] - from[1]) * t / steps;
+          for (let j = max(0, floor(cy - 3)); j <= min(H - 1, cy + 3); j++) for (let i = max(0, floor(cx - 3)); i <= min(W - 1, cx + 3); i++) { const k = j * W + i; if (Math.hypot(i + 0.5 - cx, j + 0.5 - cy) < 2.4) put(k, -store[which * N + k]); }
+        }
+        last = at; alive(1);
+      };
+      home.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); home.setPointerCapture(e.pointerId); drawing = true; running = false; pushed = false; last = null; talk("draw"); brush(e); });
+      home.addEventListener("pointermove", e => { if (drawing) for (const p of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) brush(p); });
+      for (const n of ["pointerup", "pointercancel"]) home.addEventListener(n, () => { if (drawing) { drawing = false; go(0.5); talk("busy"); } });
+      home.style.cursor = "crosshair"; home.style.touchAction = "none"; home.style.userSelect = home.style.webkitUserSelect = "none";
+      return {
+        ready() {
+          pictures.forEach((f, k) => { for (let i = 0; i < N; i++) store[k * N + i] = f(i % W - W / 2 + 0.5, Math.floor(i / W) - H / 2 + 0.5) ? 1 : -1; });
+          for (let i = REAL * N; i < MOST * N; i++) store[i] = Math.random() < 0.5 ? 1 : -1;                                     // the extra memories are random patterns, as in the theory
+          load(0); talk("start");
+          for (let i = 0; i < N; i++) shade[i] = state[i] > 0 ? 1 : 0;
+          mine.set(shade); 
+        },
+        tick(dt) {
+          if (running) {
+            touched = time;
+            if (wait > 0) wait -= dt;
+            else for (debt += dt; debt > 0.045; debt -= 0.045) { quiet = settle() ? 0 : quiet + 1; if (quiet > 22) { running = false; debt = 0; touched = time; talk("done"); break; } }
+          }
+          const f = 1 - Math.exp(-14 * dt), goal = which * N;
+          for (let i = 0; i < N; i++) {
+            const on = state[i] > 0, wrong = state[i] !== store[goal + i];
+            shade[i] += ((on ? 1 : wrong ? 0.22 : 0) - shade[i]) * f; shade[N + i] += ((wrong ? 1 : 0) - shade[N + i]) * f;
+          }
+          mine.set(shade); send();
         }
       };
     },
