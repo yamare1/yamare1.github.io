@@ -501,9 +501,15 @@
     hole = r ? [((r.left + r.width / 2 - here.left) * 2 - W) / H, 1 - 2 * (r.top + r.height / 2 - here.top) / H, (r.width + 30) / H, (r.height + 40) / H] : [99, 99, 1, 1];
   }
 
-  // ---------- order: Stein first, then everything once, in random order, before any repeat ----------
+  // ---------- order: start anywhere (but not where the last visit started), then everything once, in random order, before any repeat ----------
   const query = new URLSearchParams(location.search), asked = names.indexOf(POST || query.get("scene"));
-  let queue = [], now = asked >= 0 ? asked : names.indexOf("stein"), old = -1, clock = 0, oldClock = 0, time = 0;
+  function anywhere() {                                       // Collatz starts as a thin line, so it never opens
+    let last = null; try { last = localStorage.getItem("art"); } catch (e) {}
+    const pick = names.filter(n => n !== "memory" && n !== "collatz" && n !== last), name = pick[floor(Math.random() * pick.length)];
+    try { localStorage.setItem("art", name); } catch (e) {}
+    return names.indexOf(name);
+  }
+  let queue = [], now = asked >= 0 ? asked : anywhere(), old = -1, clock = 0, oldClock = 0, time = 0;
   function next() {
     if (!queue.length) {
       queue = names.map((_, i) => i).filter(i => names[i] !== "memory");

@@ -47,10 +47,16 @@ ul.task-list li input[type="checkbox"] {
 .home h1 { font-size: 1.8rem !important; letter-spacing: -0.015em !important; margin: 0 0 0.55rem !important; }
 .home p { font-size: 1.28rem !important; }
 @media (max-width: 600px) { .home h1 { font-size: 1.65rem !important; } }
+/* hovering over the name shows "About" beside it, without moving the name */
+.home h1 a { position: relative; display: inline-block; }
+@media (hover: hover) {
+  .home h1 a::before { content: "About"; position: absolute; right: 100%; top: 0; bottom: -1px; padding-right: 0.26em; border-bottom: 1px solid var(--red); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+  .home h1 a:hover::before, .home h1 a:focus-visible::before { opacity: 1; }
+}
 </style>
 <div class="home">
 <svg id="art"></svg>
-<script src="art.js?v=12"></script>
+<script src="art.js?v=13"></script>
 <div class="who">
 <h1><a href="./about">Yonathan Amare</a></h1>
 <p><a href="./things">Interesting things, explained simply</a></p>
