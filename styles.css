@@ -79,8 +79,8 @@ form[class*="oi-"] button:hover { border-color: var(--red); color: var(--red); }
   text-align: center;
 }
 .who { margin-bottom: max(6.5vh, 34px); }
-.home h1 { margin: 0 0 0.35rem; font-size: 1.12rem; letter-spacing: 0; }
-.home p { margin: 0; font-size: 1.12rem; }
+.home h1 { margin: 0 0 0.7rem; }
+.home p { margin: 0; font-size: 1.28rem; }
 
 @media (max-width: 600px) {
   body { font-size: 18.5px; margin-top: 5vh; }
@@ -141,7 +141,10 @@ svg#art[data-scene] { display: block; width: 100%; height: 380px; }
 #ball { display: block; width: 100%; height: 400px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 @media (max-width: 600px) { #ball { height: 290px; } }
 
-/* ---------- the small link on the homepage ---------- */
-.home .more { margin-top: 0.45rem; font-size: 0.95rem; }
-.home .more a { color: var(--grey); border-bottom-color: transparent; }
-.home .more a:hover { color: var(--red); border-bottom-color: var(--red); }
+@media (max-width: 600px) { .home p { font-size: 1.15rem; } }
+
+/* ---------- posts still in progress: grey, not links ---------- */
+.soon { margin-top: 3.2rem; color: var(--grey); }
+.soon > p { margin: 0; font-size: 0.95rem; }
+.soon ul { margin-top: 0.8rem; }
+.soon li { padding: 0.8rem 0; color: #a3a3a3; font-size: 1.1rem; }
