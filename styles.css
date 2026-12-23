@@ -140,11 +140,3 @@ svg#art[data-scene] { display: block; width: 100%; height: 380px; }
 /* ---------- the ball ---------- */
 #ball { display: block; width: 100%; height: 400px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 @media (max-width: 600px) { #ball { height: 290px; } }
-
-@media (max-width: 600px) { .home p { font-size: 1.15rem; } }
-
-/* ---------- posts still in progress: grey, not links ---------- */
-.soon { margin-top: 3.2rem; color: var(--grey); }
-.soon > p { margin: 0; font-size: 0.95rem; }
-.soon ul { margin-top: 0.8rem; }
-.soon li { padding: 0.8rem 0; color: #a3a3a3; font-size: 1.1rem; }
