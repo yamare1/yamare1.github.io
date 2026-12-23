@@ -293,7 +293,7 @@ window.Quarto = {
 <p>The second one is the surprising part. With 250 days, a single correlation can be off by about 0.06 just from luck, so a true link of 0.02 is hopeless to see in any one pair. But 4,950 tiny links all pointing the same way add up to one strong pattern.</p>
 <p>There’s also a sharp limit. If the hidden pattern’s true strength is below <span class="math inline">\(1 + \sqrt{q}\)</span>, its dot stays buried in the noise. Above that line, it escapes. This is called the <strong>BBP transition</strong>, after Baik, Ben Arous and Péché (2005).</p>
 <h2 id="now-try-real-stocks">Now try real stocks</h2>
-<p>Here are 456 stocks from the S&amp;P 500, with 1,258 days of real returns from February 2013 to February 2018. For comparison, I took the same returns and shuffled each stock’s days separately. That keeps every stock’s own ups and downs, but destroys anything they shared.</p>
+<p>Here are 456 stocks from the S&amp;P 500, with 1,258 days of real returns from February 2013 to February 2018. For comparison, here are the same returns with each stock’s days shuffled separately. That keeps every stock’s own ups and downs, but destroys anything they shared.</p>
 <div class="cell">
 <div class="sourceCode cell-code hidden" id="cb6" data-startfrom="145" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 144;"><span id="cb6-145"><a href="#cb6-145" aria-hidden="true" tabindex="-1"></a>viewof which <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">radio</span>([<span class="st">"Real"</span><span class="op">,</span> <span class="st">"Shuffled"</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="st">"Shuffled"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Returns"</span>})</span></code></pre></div>
 <div class="cell-output cell-output-display">
@@ -344,7 +344,7 @@ window.Quarto = {
 <li><strong>The other 442 can’t be told apart from luck</strong> by this test. Some may hold something real, but this data can’t prove it.</li>
 </ul>
 <h2 id="does-it-help">Does it help?</h2>
-<p>A pattern is only useful if it still holds on <strong>new</strong> days. So here’s a test. Build the portfolio with the lowest possible risk using two years of returns, hold it for the next 21 trading days, then move forward and repeat. I did this three ways:</p>
+<p>A pattern is only useful if it still holds on <strong>new</strong> days. So here’s a test. Build the portfolio with the lowest possible risk using two years of returns, hold it for the next 21 trading days, then move forward and repeat. Here it is done three ways:</p>
 <ul>
 <li><strong>Raw:</strong> trust every correlation as measured.</li>
 <li><strong>Shrunk:</strong> pull all the correlations toward zero (the Ledoit–Wolf method, a cousin of <a href="stein">Stein’s paradox</a>).</li>
@@ -377,8 +377,8 @@ window.Quarto = {
 <ul>
 <li><strong>This is one market and one five-year stretch</strong>, and a calm one. The list also only includes companies that were still in the index at the end, which makes everything look a little safer.</li>
 <li><strong>The raw method had a bad setup.</strong> Two years is barely more days than stocks. With three years, raw risk drops to about 12%, though cleaned still wins at about 8%.</li>
-<li><strong>I dropped 14 stocks</strong> that moved more than 35% (on a log scale) in one day. Most were splits or spin-offs that the data hadn’t corrected for, but a few were real jumps. Keeping them all doesn’t change which method wins.</li>
-<li><strong>These portfolios bet against some stocks</strong>, and I ignored trading costs.</li>
+<li><strong>14 stocks are left out</strong> because they moved more than 35% (on a log scale) in one day. Most were splits or spin-offs that the data hadn’t corrected for, but a few were real jumps. Keeping them all doesn’t change which method wins.</li>
+<li><strong>These portfolios bet against some stocks</strong>, and trading costs are ignored.</li>
 <li><strong>The noise band is a cautious cutoff.</strong> The market takes up so much of the total that the true noise edge is lower, so a few weaker patterns may be real too.</li>
 </ul>
 <h2 id="why-it-matters">Why it matters</h2>

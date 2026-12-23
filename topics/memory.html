@@ -247,7 +247,7 @@ h_i \;\approx\; \underbrace{x_i^1}_{\text{the right answer}} \;+\; \underbrace{\
 <p><span class="math display">\[
 P_{\max} \approx 0.138\, N .
 \]</span></p>
-<p>For our 2,016 switches, that’s about <strong>278 memories</strong>. Here is their prediction in red, next to networks I simulated.</p>
+<p>For our 2,016 switches, that’s about <strong>278 memories</strong>. Here is their prediction in red, next to simulated networks of three sizes.</p>
 <div class="cell">
 <div class="sourceCode cell-code hidden" id="cb6" data-startfrom="160" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 159;"><span id="cb6-160"><a href="#cb6-160" aria-hidden="true" tabindex="-1"></a>collapse <span class="op">=</span> {</span>
 <span id="cb6-161"><a href="#cb6-161" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> a <span class="op">=</span> [<span class="op">.</span><span class="bn">02</span><span class="op">,.</span><span class="bn">04</span><span class="op">,.</span><span class="bn">06</span><span class="op">,.</span><span class="dv">08</span><span class="op">,.</span><span class="dv">1</span><span class="op">,.</span><span class="dv">11</span><span class="op">,.</span><span class="dv">12</span><span class="op">,.</span><span class="dv">13</span><span class="op">,.</span><span class="dv">14</span><span class="op">,.</span><span class="dv">15</span><span class="op">,.</span><span class="dv">16</span><span class="op">,.</span><span class="dv">17</span><span class="op">,.</span><span class="dv">18</span><span class="op">,.</span><span class="dv">2</span><span class="op">,.</span><span class="dv">22</span><span class="op">,.</span><span class="dv">25</span>]<span class="op">;</span></span>
@@ -343,7 +343,7 @@ q^{\text{new}} = \sum_{k} p_k\, x^k, \qquad p_k = \frac{e^{\beta\, x^k \cdot q}}
 </div>
 </div>
 </div>
-<p>(I made up these scores to show how the rule works. A real model learns them.)</p>
+<p>(These scores are made up to show how the rule works. A real model learns them.)</p>
 <p>If you’ve seen the famous formula behind ChatGPT, this may look familiar:</p>
 <p><span class="math display">\[
 \text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt d}\right) V .
@@ -362,7 +362,7 @@ E(q) = \frac12 \|q\|^2 - \frac1\beta \ln \sum_k e^{\beta\, x^k \cdot q} .
 <p>So <span class="math inline">\(q^{\text{new}} = q - \nabla E(q)\)</span>. The attention rule is one step straight downhill, and it stops exactly where the ground is flat.</p>
 <p><span class="qed alone">∎</span></p>
 </div>
-<p>How much better is it? I took 64 switches, stored more and more random memories, flipped 15% of one, and asked both rules to repair it:</p>
+<p>How much better is it? Here’s a simulation. Take 64 switches, store more and more random memories, flip 15% of one, and ask both rules to repair it:</p>
 <div class="cell">
 <div class="sourceCode cell-code hidden" id="cb9" data-startfrom="257" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 256;"><span id="cb9-257"><a href="#cb9-257" aria-hidden="true" tabindex="-1"></a>versus <span class="op">=</span> {</span>
 <span id="cb9-258"><a href="#cb9-258" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> P <span class="op">=</span> [<span class="dv">1</span><span class="op">,</span> <span class="dv">2</span><span class="op">,</span> <span class="dv">4</span><span class="op">,</span> <span class="dv">8</span><span class="op">,</span> <span class="dv">16</span><span class="op">,</span> <span class="dv">32</span><span class="op">,</span> <span class="dv">64</span><span class="op">,</span> <span class="dv">128</span><span class="op">,</span> <span class="dv">256</span><span class="op">,</span> <span class="dv">512</span><span class="op">,</span> <span class="dv">1024</span><span class="op">,</span> <span class="dv">2048</span><span class="op">,</span> <span class="dv">4096</span><span class="op">,</span> <span class="dv">8192</span><span class="op">,</span> <span class="dv">16384</span>]<span class="op">;</span></span>
