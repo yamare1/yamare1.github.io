@@ -44,13 +44,6 @@ a:hover { color: var(--red); border-bottom-color: var(--red); }
 /* ---------- proofs and derivations ---------- */
 .derivation { margin: 1.8em 0; }
 .derivation > :last-child { margin-bottom: 0; }
-/* closed until you want them */
-.derivation summary { cursor: pointer; list-style: none; }
-.derivation summary::-webkit-details-marker { display: none; }
-.derivation summary::before { content: "+"; display: inline-block; width: 1.1em; color: var(--red); font-weight: 500; }
-.derivation[open] summary::before { content: "−"; }
-.derivation[open] summary { margin-bottom: 1.15em; }
-.derivation summary:hover { color: var(--red); }
 .qed { float: right; color: var(--grey); }
 .qed.alone { display: block; float: none; text-align: right; margin-top: -2.4em; }
 
