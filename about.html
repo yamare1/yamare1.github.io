@@ -53,11 +53,20 @@ ul.task-list li input[type="checkbox"] {
 
 
 <p><a href=".">← Home</a></p>
-<div style="margin-top: 1.6rem">
-<p><img src="yonathan.jpg" alt="Yonathan Amare" width="150" height="180" style="display: block; margin-bottom: 1.5rem;"></p>
+<style>
+.me { display: flex; align-items: flex-start; gap: 1.8rem; margin-top: 1.8rem; }
+.me img { flex: none; display: block; width: 150px; height: 180px; margin-top: 0.4rem; }
+.me p { text-wrap: pretty; }
+.me p:last-child { margin-bottom: 0; }
+@media (max-width: 600px) { .me { display: block; } .me img { margin: 0 0 1.4rem; } }
+</style>
+<div class="me">
+<img src="yonathan.jpg" alt="Yonathan Amare" width="150" height="180">
+<div>
 <p>I study statistics at Columbia University. I’m interested in randomness: what it looks like, how it fools us, and how to find what’s real underneath it.</p>
 <p>Before Columbia, I ran Division I cross country and track at Loyola Marymount University in Los Angeles, mostly the 5k.</p>
 <p><a href="mailto:ya2562@columbia.edu">ya2562@columbia.edu</a></p>
+</div>
 </div>
 
 
