@@ -3,7 +3,7 @@
 //   Long exposure: every grain leaves a trail that fades, so moving grains turn into threads.
 //   Focus: grains near one depth are sharp, and closer or farther ones blur, as in a photograph.
 // In a post, data-dial lets the reader play with the drawing.
-// Move the cursor to push the grains; click or tap to go to the next idea.
+// Move the cursor to lean the drawing and stir the grains; click or tap to go to the next idea.
 //   Homepage:  <svg id="art"></svg>                      fills the page and moves through every idea
 //   In a post: <svg id="art" data-scene="stein"></svg>   a band across the page showing one idea
 (function start() {
@@ -251,7 +251,7 @@
     layout(location = 1) in vec2 h;          // two more even ones
     uniform sampler2D numbers;
     uniform ivec2 scene; uniform vec2 when; uniform int play; uniform vec4 knob; uniform vec3 view; uniform float reach; uniform float dims, time, change, wide, room, mass, high, count, seconds;
-    uniform vec2 frame; uniform vec4 hole; uniform vec3 hand, wake;
+    uniform vec2 frame; uniform vec4 hole; uniform vec4 stir; uniform vec2 lean;
     out float ink; out float red;
 
     float D(int i) { return texelFetch(numbers, ivec2(i & 2047, i >> 11), 0).r; }
@@ -436,7 +436,12 @@
       if (s == 0) return dims > 0.0 ? orange(i) : ball(t); if (s == 1) return collatz(t, i); if (s == 2) return fortunes(t, i); if (s == 3) return overfit(t, i);
       if (s == 4) return strings(t, i); if (s == 5) return benford(t, i); if (s == 6) return dice(t, i); return stein(t, i);
     }
-    vec2 part(vec2 q, vec3 c) { vec2 d = q - c.xy; return c.xy + d * (1.0 + c.z * exp(-dot(d, d) * 14.0)); }        // a soft push, never a hole
+    // The cursor leans the whole drawing toward it, and a moving cursor carries nearby grains along, each by its own amount.
+    vec3 tilt(vec3 p) {
+      p = vec3(p.x * cos(lean.x) + p.z * sin(lean.x), p.y, p.z * cos(lean.x) - p.x * sin(lean.x));
+      return vec3(p.x, p.y * cos(lean.y) - p.z * sin(lean.y), p.z * cos(lean.y) + p.y * sin(lean.y));
+    }
+    vec2 carry(vec2 q) { vec2 d = q - stir.xy; return q + stir.zw * (0.25 + 1.5 * h.y * h.x) * exp(-dot(d, d) * 3.0); }
 
     void main() {
       int i = gl_VertexID;
@@ -450,8 +455,9 @@
           p = mix(o, p, k) + vec4(loose * (sin(m.y) + 0.5 * r.z), loose * (cos(m.x) + 0.5 * r.w), 1.4 * loose * sin(m.x + m.y), 0.0);
         }
       }
+      p.xyz = tilt(p.xyz);
       float near = 3.2 / (3.2 - p.z);
-      vec2 q = part(part(p.xy * near * frame.x + vec2(0.0, frame.y), wake), hand);
+      vec2 q = carry(p.xy * near * frame.x + vec2(0.0, frame.y));
       gl_Position = vec4(q.x / wide, q.y, 0.0, 1.0);
       float size = clamp(1.7 + ${BLUR.toFixed(1)} * max(0.0, abs(p.z - 0.1) - 0.13) * near * high / 900.0, 1.7, 30.0 * high / 900.0);
       gl_PointSize = size;
@@ -520,9 +526,9 @@
     old = now; oldClock = clock; now = asked >= 0 ? asked : queue.shift(); clock = 0;
   }
 
-  // ---------- the cursor parts the grains, and a slower wake follows it ----------
-  let mouse = null, push = 0;
-  const hand = [9, 9], wake = [9, 9];
+  // ---------- the cursor leans the drawing and stirs the grains ----------
+  let mouse = null, met = false;
+  const hand = [0, 0], flow = [0, 0], lean = [0, 0];
   window.addEventListener("pointermove", e => { const b = box(); mouse = e.clientY < b.top || e.clientY > b.bottom ? null : [(2 * (e.clientX - b.left) - b.width) / b.height, 1 - 2 * (e.clientY - b.top) / b.height]; });
   document.documentElement.addEventListener("pointerleave", () => { mouse = null; });
   window.addEventListener("pointerup", e => { if (e.pointerType === "touch") mouse = null; });
@@ -900,8 +906,14 @@
     if (clock > SCENE) next();
     if (old >= 0 && clock > CHANGE) old = -1;
     if (DIAL) mouse = null;
-    if (mouse) for (const [c, speed] of [[hand, 10], [wake, 3]]) for (let a = 0; a < 2; a++) c[a] = push < 0.02 ? mouse[a] : c[a] + (mouse[a] - c[a]) * (1 - Math.exp(-speed * dt));
-    push += ((mouse ? 1 : 0) - push) * (1 - Math.exp(-3 * dt));
+    if (dt) for (let a = 0; a < 2; a++) {
+      const was = hand[a];
+      if (mouse) hand[a] = met ? was + (mouse[a] - was) * (1 - Math.exp(-9 * dt)) : mouse[a];
+      const speed = max(-3, min(3, mouse && met ? (hand[a] - was) / dt : 0));
+      flow[a] += (0.17 * speed - flow[a]) * (1 - Math.exp(-(Math.abs(speed) > 0.3 ? 7 : 1.6) * dt));      // quick to start, slow to settle
+      lean[a] += ((mouse ? max(-1, min(1, mouse[a] / (a ? 1 : wide))) * (a ? -0.22 : 0.34) : 0) - lean[a]) * (1 - Math.exp(-2.6 * dt));
+    }
+    met = !!mouse;
     const held = dt ? Math.exp(-dt / EXPOSURE) : 0, g = ideas[now].gain;
     gl.bindFramebuffer(gl.FRAMEBUFFER, frameBuffer); gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.BLEND);
     gl.useProgram(clean.p); gl.blendColor(0, 0, 0, held); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3);      // old light fades
@@ -910,7 +922,7 @@
     gl.uniform1i(u.numbers, 0); gl.uniform2i(u.scene, now, old); gl.uniform2f(u.when, clock / SCENE, min(1, oldClock / SCENE));
     gl.uniform1f(u.dims, dims); gl.uniform1i(u.play, PLAY ? 1 : 0); gl.uniform4fv(u.knob, knob); gl.uniform3fv(u.view, view); gl.uniform1f(u.reach, reach()); gl.uniform1f(u.time, CALM ? 0 : time); gl.uniform1f(u.seconds, clock); gl.uniform1f(u.change, CHANGE); gl.uniform1f(u.wide, wide); gl.uniform1f(u.room, room); gl.uniform1f(u.high, canvas.height); gl.uniform1f(u.count, grains);
     gl.uniform1f(u.mass, DARK * max(0.3, min(1, wide / 1.55)) * (1 - held) * canvas.height * canvas.height / grains * (old >= 0 ? ideas[old].gain + (g - ideas[old].gain) * smooth(clock / CHANGE) : g));
-    gl.uniform4fv(u.hole, hole); gl.uniform2fv(u.frame, frame); gl.uniform3f(u.hand, hand[0], hand[1], 0.95 * push); gl.uniform3f(u.wake, wake[0], wake[1], 0.45 * push);
+    gl.uniform4fv(u.hole, hole); gl.uniform2fv(u.frame, frame); gl.uniform4f(u.stir, hand[0], hand[1], flow[0], flow[1]); gl.uniform2f(u.lean, lean[0], lean[1]);
     gl.drawArrays(gl.POINTS, 0, grains);
   }
   const black = (getComputedStyle(home).color.match(/[\d.]+/g) || [17, 17, 17]).map(v => v / 255);
