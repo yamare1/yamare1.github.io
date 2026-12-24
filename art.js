@@ -705,7 +705,7 @@
         say("You " + W(mineCut) + " the total error. The best possible was <b>" + Math.round(best) + "%</b>. James–Stein gets <b>" + Math.round(theirs) + "%</b>, without ever seeing the red ring.");
         keys(); alive(1);
       };
-      const intro = () => { say("The red ring is the truth, and each hair is one measurement's mistake. <b>Press and hold</b> to pull every measurement toward the middle."); keys(); };
+      const intro = () => { say("The red ring is the truth, and each hair is one measurement’s mistake. <b>Press and hold</b> to pull every measurement toward the middle."); keys(); };
       const hold = document.createElement("button"); hold.type = "button"; hold.textContent = "Press and hold"; hold.style.touchAction = "none"; hold.style.userSelect = hold.style.webkitUserSelect = "none";
       const keys = () => { hold.textContent = done ? "Try again (hold)" : "Press and hold"; buttons(done ? [hold, ["Show James–Stein", () => { want[0] = keep; pull[0] = 3; alive(2); say("James–Stein stops here, at <b>" + Math.round(100 * keep) + "%</b> of the way out. It works that out from the measurements alone."); }]] : [hold]); };
       for (const el of [hold, home]) {
@@ -801,7 +801,7 @@
       function talk(mood) {
         if (mood === "start") say(P === REAL ? which ? "The same switches remember this one too. <b>Draw all over it</b>, then let go." : "These 2,016 switches remember <b>five</b> pictures. This is one of them. <b>Draw all over it</b>, then let go." : "Still storing <b>" + count() + "</b> memories. Draw on this one, or add more.");
         if (mood === "draw") say("Red is wrong. Make a mess, then let go.");
-        if (mood === "busy") say(pushed ? "Now it's storing <b>" + count() + "</b> memories." : "No one is helping it. Each switch just listens to the others.");
+        if (mood === "busy") say(pushed ? "Now it’s storing <b>" + count() + "</b> memories." : "No one is helping it. Each switch just listens to the others.");
         if (mood === "done") {
           const n = right(), bad = n / N < 0.9;
           say(bad ? "<b>It broke.</b> With <b>" + count() + "</b> memories, only <b>" + percent() + "%</b> of the switches are right, and coin flips would get 50%. The breaking point is about 278."
@@ -855,8 +855,8 @@
       let mixed = false;
       const set = (m, quiet) => {
         mixed = m; want[0] = m ? 1 : 0; pull[0] = 1.7; alive(4);
-        say(m ? "Same returns, but each stock's days are shuffled. <b>None</b> of the patterns rise above the line." : "Each string is one pattern in 456 real stocks, and higher means stronger. <b>14</b> of them rise above anything luck can do.");
-        buttons([[m ? "Put the days back" : "Shuffle every stock's days", () => set(!mixed)]]);
+        say(m ? "Same returns, but each stock’s days are shuffled. <b>None</b> of the patterns rise above the line." : "Each string is one pattern in 456 real stocks, and higher means stronger. <b>14</b> of them rise above anything luck can do.");
+        buttons([[m ? "Put the days back" : "Shuffle every stock’s days", () => set(!mixed)]]);
         if (!quiet) window.dispatchEvent(new CustomEvent("dial", {detail: m ? "Shuffled" : "Real"}));
       };
       window.addEventListener("dial-set", e => { if ((e.detail === "Shuffled") !== mixed) set(!mixed, true); });

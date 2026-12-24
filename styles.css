@@ -44,6 +44,13 @@ a:hover { color: var(--red); border-bottom-color: var(--red); }
 /* ---------- proofs and derivations ---------- */
 .derivation { margin: 1.8em 0; }
 .derivation > :last-child { margin-bottom: 0; }
+/* closed until you want them */
+.derivation summary { cursor: pointer; list-style: none; }
+.derivation summary::-webkit-details-marker { display: none; }
+.derivation summary::before { content: "+"; display: inline-block; width: 1.1em; color: var(--red); font-weight: 500; }
+.derivation[open] summary::before { content: "−"; }
+.derivation[open] summary { margin-bottom: 1.15em; }
+.derivation summary:hover { color: var(--red); }
 .qed { float: right; color: var(--grey); }
 .qed.alone { display: block; float: none; text-align: right; margin-top: -2.4em; }
 
@@ -104,7 +111,8 @@ svg#art[data-scene] { display: block; width: 100%; height: 380px; }
 .next { margin-top: 3.4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--grey); }
 .next a { color: var(--ink); }
 .next a:hover { color: var(--red); }
-.next p { margin: 0; }
+.next p { margin: 0 0 0.5em; }
+.next p:last-child { margin: 0; }
 
 /* ---------- the drawing you can turn ---------- */
 .dial { max-width: 420px; margin: 0.2rem auto 1.2rem; text-align: center; }

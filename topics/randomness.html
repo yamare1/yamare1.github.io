@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Yonathan Amare">
+<meta name="description" content="Coin flips, Benford’s law, and why made-up data is easy to spot.">
+
+<title>Humans can’t fake randomness – Yonathan Amare</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<link href="../favicon.svg" rel="icon" type="image/svg+xml">
+<script type="module" src="../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Yonathan Amare">
+<meta property="og:title" content="Humans can’t fake randomness">
+<meta property="og:description" content="Coin flips, Benford’s law, and why made-up data is easy to spot.">
+<meta property="og:url" content="https://yonathanamare.com/topics/randomness">
+<meta property="og:image" content="https://yonathanamare.com/social/randomness.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body>
+
+
+
+
+
+<p><a href="../things">← All posts</a></p>
+<h1 id="humans-cant-fake-randomness">Humans can’t fake randomness</h1>
+<div style="margin: -0.1rem 0 1.5rem; color: var(--grey); font-size: 1rem;">
+<p>By <a href="../about">Yonathan Amare</a>, December 2026</p>
+</div>
+<svg id="art" data-scene="dice" data-dial=""></svg>
+<script src="../art.js?v=14"></script>
+<div class="caption">
+<p>Most people spread their dots out, because clumps don’t feel random.</p>
+</div>
+<h2 id="try-to-fake-a-coin">Try to fake a coin</h2>
+<p>Make up 100 coin flips that look random, like H T T H… No real coin allowed.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb1" data-startfrom="42" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 41;"><span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>viewof flips <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">textarea</span>({<span class="dt">placeholder</span><span class="op">:</span> <span class="st">"HTTHHTHTTH..."</span><span class="op">,</span> <span class="dt">rows</span><span class="op">:</span> <span class="dv">3</span><span class="op">,</span> <span class="dt">width</span><span class="op">:</span> <span class="dv">640</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb2" data-startfrom="46" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 45;"><span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>flipStats <span class="op">=</span> {</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> s <span class="op">=</span> (flips <span class="op">||</span> <span class="st">""</span>)<span class="op">.</span><span class="fu">toUpperCase</span>()<span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">[^HT]</span><span class="ss">/g</span><span class="op">,</span> <span class="st">""</span>)<span class="op">;</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (s<span class="op">.</span><span class="at">length</span> <span class="op">&lt;</span> <span class="dv">50</span>) <span class="cf">return</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> longest <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> cur <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> sw <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> s<span class="op">.</span><span class="at">length</span><span class="op">;</span> i<span class="op">++</span>) {</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (s[i] <span class="op">===</span> s[i <span class="op">-</span> <span class="dv">1</span>]) { cur<span class="op">++;</span> longest <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(longest<span class="op">,</span> cur)<span class="op">;</span> } <span class="cf">else</span> { cur <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> sw<span class="op">++;</span> }</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>  <span class="co">// what real coins do: simulate the longest streak for the same number of flips</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> sims <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">4000</span>)<span class="op">.</span><span class="fu">map</span>(() <span class="kw">=&gt;</span> {</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> L <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> c <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> prev <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>() <span class="op">&lt;</span> <span class="fl">0.5</span><span class="op">;</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> s<span class="op">.</span><span class="at">length</span><span class="op">;</span> i<span class="op">++</span>) { <span class="kw">const</span> x <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>() <span class="op">&lt;</span> <span class="fl">0.5</span><span class="op">;</span> <span class="cf">if</span> (x <span class="op">===</span> prev) { c<span class="op">++;</span> L <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(L<span class="op">,</span> c)<span class="op">;</span> } <span class="cf">else</span> c <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> prev <span class="op">=</span> x<span class="op">;</span> }</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> L<span class="op">;</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {<span class="dt">n</span><span class="op">:</span> s<span class="op">.</span><span class="at">length</span><span class="op">,</span> longest<span class="op">,</span> <span class="dt">switchRate</span><span class="op">:</span> sw <span class="op">/</span> (s<span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span>)<span class="op">,</span> sims<span class="op">,</span> <span class="dt">pAtLeast</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">mean</span>(sims<span class="op">,</span> v <span class="kw">=&gt;</span> v <span class="op">&gt;=</span> longest)}<span class="op">;</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb3" data-startfrom="64" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 63;"><span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>flipStats <span class="op">===</span> <span class="kw">null</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>  <span class="op">?</span> <span class="fu">md</span><span class="vs">`*Type at least 50 flips.*`</span></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>  <span class="op">:</span> <span class="fu">md</span><span class="vs">`You typed **</span><span class="sc">${</span>flipStats<span class="op">.</span><span class="at">n</span><span class="sc">}</span><span class="vs">** flips. Your longest streak was **</span><span class="sc">${</span>flipStats<span class="op">.</span><span class="at">longest</span><span class="sc">}</span><span class="vs">**, and you switched between H and T **</span><span class="sc">${</span>(flipStats<span class="op">.</span><span class="at">switchRate</span> <span class="op">*</span> <span class="dv">100</span>)<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">0</span>)<span class="sc">}</span><span class="vs">%** of the time (a real coin switches about 50%). With a real coin, a streak at least as long as yours shows up **</span><span class="sc">${</span>(flipStats<span class="op">.</span><span class="at">pAtLeast</span> <span class="op">*</span> <span class="dv">100</span>)<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">0</span>)<span class="sc">}</span><span class="vs">%** of the time.`</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-3" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb4" data-startfrom="70" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 69;"><span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>flipStats <span class="op">===</span> <span class="kw">null</span> <span class="op">?</span> <span class="fu">md</span><span class="vs">``</span> <span class="op">:</span> <span class="fu">chart</span>({</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">240</span><span class="op">,</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="vs">`Longest streak in </span><span class="sc">${</span>flipStats<span class="op">.</span><span class="at">n</span><span class="sc">}</span><span class="vs"> real coin flips`</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> k <span class="kw">=&gt;</span> pageWidth <span class="op">&lt;</span> <span class="dv">480</span> <span class="op">&amp;&amp;</span> k <span class="op">%</span> <span class="dv">2</span> <span class="op">?</span> <span class="st">""</span> <span class="op">:</span> k}<span class="op">,</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"How often (out of 4,000 simulations)"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">barY</span>(flipStats<span class="op">.</span><span class="at">sims</span><span class="op">,</span> Plot<span class="op">.</span><span class="fu">groupX</span>({<span class="dt">y</span><span class="op">:</span> <span class="st">"count"</span>}<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> SOFT}))<span class="op">,</span></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleX</span>([flipStats<span class="op">.</span><span class="at">longest</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> RED<span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">3</span>})</span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-4" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>Real coins are <strong>streakier</strong> than people expect. In 100 flips, the longest run is usually around <strong>6 or 7</strong> in a row. People faking it tend to break a streak early, because a long one <em>feels</em> fake. Psychologists have found this <a href="https://srri.umass.edu/sites/srri/files/FalkKonold1997/index.pdf">again and again</a>: when people make up flips, they switch between heads and tails too often.</p>
+<p>Why are streaks so common? Six heads in a row, starting at a given flip, has probability <span class="math inline">\(\left(\tfrac12\right)^{6} = \tfrac{1}{64}\)</span>. That’s small, but in 100 flips there are about 100 places a streak could start, so the expected number of six-heads streaks is roughly</p>
+<p><span class="math display">\[
+100 \times \tfrac{1}{64} \approx 1.6 ,
+\]</span></p>
+<p>and the same again for six tails. So you should <em>expect</em> a streak of six somewhere. (This count is a bit rough, since overlapping streaks get counted more than once, but it gives the right idea.)</p>
+<p>There’s a handy rule of thumb. A streak of length <span class="math inline">\(k\)</span> has probability about <span class="math inline">\(\left(\tfrac12\right)^k\)</span>, and it has about <span class="math inline">\(n\)</span> chances to happen, so the longest one you should expect is where <span class="math inline">\(n \cdot \left(\tfrac12\right)^k \approx 1\)</span>:</p>
+<p><span class="math display">\[
+\text{longest streak} \approx \log_2 n .
+\]</span></p>
+<p>For 100 flips that’s <span class="math inline">\(\log_2 100 \approx 6.6\)</span>. Double the number of flips, and the longest streak grows by just <strong>one</strong>.</p>
+<h2 id="now-try-letters">Now try letters</h2>
+<p>Type random letters below, as randomly as you can. At least 60 of them.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb5" data-startfrom="104" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 103;"><span id="cb5-104"><a href="#cb5-104" aria-hidden="true" tabindex="-1"></a>viewof mash <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">textarea</span>({<span class="dt">placeholder</span><span class="op">:</span> <span class="st">"asdkjfhqwoeiruzxmcnv..."</span><span class="op">,</span> <span class="dt">rows</span><span class="op">:</span> <span class="dv">3</span><span class="op">,</span> <span class="dt">width</span><span class="op">:</span> <span class="dv">640</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb6" data-startfrom="108" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 107;"><span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a>mashStats <span class="op">=</span> {</span>
+<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> s <span class="op">=</span> (mash <span class="op">||</span> <span class="st">""</span>)<span class="op">.</span><span class="fu">toLowerCase</span>()<span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">[^a-z]</span><span class="ss">/g</span><span class="op">,</span> <span class="st">""</span>)<span class="op">;</span></span>
+<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (s<span class="op">.</span><span class="at">length</span> <span class="op">&lt;</span> <span class="dv">60</span>) <span class="cf">return</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> left <span class="op">=</span> <span class="kw">new</span> <span class="bu">Set</span>(<span class="st">"qwertasdfgzxcvb"</span>)<span class="op">,</span> home <span class="op">=</span> <span class="kw">new</span> <span class="bu">Set</span>(<span class="st">"asdfghjkl"</span>)<span class="op">;</span></span>
+<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> rep <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> alt <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-113"><a href="#cb6-113" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> s<span class="op">.</span><span class="at">length</span><span class="op">;</span> i<span class="op">++</span>) {</span>
+<span id="cb6-114"><a href="#cb6-114" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (s[i] <span class="op">===</span> s[i <span class="op">-</span> <span class="dv">1</span>]) rep<span class="op">++;</span></span>
+<span id="cb6-115"><a href="#cb6-115" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (left<span class="op">.</span><span class="fu">has</span>(s[i]) <span class="op">!==</span> left<span class="op">.</span><span class="fu">has</span>(s[i <span class="op">-</span> <span class="dv">1</span>])) alt<span class="op">++;</span></span>
+<span id="cb6-116"><a href="#cb6-116" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-117"><a href="#cb6-117" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> n <span class="op">=</span> s<span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-118"><a href="#cb6-118" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> homeShare <span class="op">=</span> [<span class="op">...</span>s]<span class="op">.</span><span class="fu">filter</span>(c <span class="kw">=&gt;</span> home<span class="op">.</span><span class="fu">has</span>(c))<span class="op">.</span><span class="at">length</span> <span class="op">/</span> s<span class="op">.</span><span class="at">length</span><span class="op">;</span></span>
+<span id="cb6-119"><a href="#cb6-119" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> [</span>
+<span id="cb6-120"><a href="#cb6-120" aria-hidden="true" tabindex="-1"></a>    {<span class="dt">stat</span><span class="op">:</span> <span class="st">"Same letter twice in a row"</span><span class="op">,</span> <span class="dt">you</span><span class="op">:</span> rep <span class="op">/</span> n<span class="op">,</span> <span class="dt">random</span><span class="op">:</span> <span class="dv">1</span> <span class="op">/</span> <span class="dv">26</span>}<span class="op">,</span></span>
+<span id="cb6-121"><a href="#cb6-121" aria-hidden="true" tabindex="-1"></a>    {<span class="dt">stat</span><span class="op">:</span> <span class="st">"Switching hands"</span><span class="op">,</span> <span class="dt">you</span><span class="op">:</span> alt <span class="op">/</span> n<span class="op">,</span> <span class="dt">random</span><span class="op">:</span> <span class="dv">2</span> <span class="op">*</span> (<span class="dv">15</span> <span class="op">/</span> <span class="dv">26</span>) <span class="op">*</span> (<span class="dv">11</span> <span class="op">/</span> <span class="dv">26</span>)}<span class="op">,</span></span>
+<span id="cb6-122"><a href="#cb6-122" aria-hidden="true" tabindex="-1"></a>    {<span class="dt">stat</span><span class="op">:</span> <span class="st">"Letters from the home row"</span><span class="op">,</span> <span class="dt">you</span><span class="op">:</span> homeShare<span class="op">,</span> <span class="dt">random</span><span class="op">:</span> <span class="dv">9</span> <span class="op">/</span> <span class="dv">26</span>}</span>
+<span id="cb6-123"><a href="#cb6-123" aria-hidden="true" tabindex="-1"></a>  ]<span class="op">;</span></span>
+<span id="cb6-124"><a href="#cb6-124" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb7" data-startfrom="128" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 127;"><span id="cb7-128"><a href="#cb7-128" aria-hidden="true" tabindex="-1"></a>mashStats <span class="op">===</span> <span class="kw">null</span></span>
+<span id="cb7-129"><a href="#cb7-129" aria-hidden="true" tabindex="-1"></a>  <span class="op">?</span> <span class="fu">md</span><span class="vs">`*Keep mashing: you need at least 60 letters.*`</span></span>
+<span id="cb7-130"><a href="#cb7-130" aria-hidden="true" tabindex="-1"></a>  <span class="op">:</span> <span class="fu">chart</span>({</span>
+<span id="cb7-131"><a href="#cb7-131" aria-hidden="true" tabindex="-1"></a>      <span class="dt">height</span><span class="op">:</span> <span class="dv">220</span><span class="op">,</span></span>
+<span id="cb7-132"><a href="#cb7-132" aria-hidden="true" tabindex="-1"></a>      <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">200</span><span class="op">,</span></span>
+<span id="cb7-133"><a href="#cb7-133" aria-hidden="true" tabindex="-1"></a>      <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share (red = you, black diamonds = truly random)"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]}<span class="op">,</span></span>
+<span id="cb7-134"><a href="#cb7-134" aria-hidden="true" tabindex="-1"></a>      <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="kw">null</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> mashStats<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">stat</span>)}<span class="op">,</span></span>
+<span id="cb7-135"><a href="#cb7-135" aria-hidden="true" tabindex="-1"></a>      <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb7-136"><a href="#cb7-136" aria-hidden="true" tabindex="-1"></a>        Plot<span class="op">.</span><span class="fu">barX</span>(mashStats<span class="op">,</span> {<span class="dt">y</span><span class="op">:</span> <span class="st">"stat"</span><span class="op">,</span> <span class="dt">x</span><span class="op">:</span> <span class="st">"you"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> RED})<span class="op">,</span></span>
+<span id="cb7-137"><a href="#cb7-137" aria-hidden="true" tabindex="-1"></a>        Plot<span class="op">.</span><span class="fu">dot</span>(mashStats<span class="op">,</span> {<span class="dt">y</span><span class="op">:</span> <span class="st">"stat"</span><span class="op">,</span> <span class="dt">x</span><span class="op">:</span> <span class="st">"random"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">7</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"black"</span><span class="op">,</span> <span class="dt">symbol</span><span class="op">:</span> <span class="st">"diamond"</span>})</span>
+<span id="cb7-138"><a href="#cb7-138" aria-hidden="true" tabindex="-1"></a>      ]</span>
+<span id="cb7-139"><a href="#cb7-139" aria-hidden="true" tabindex="-1"></a>    })</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-7" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>Here’s what usually gives people away:</p>
+<ul>
+<li>They <strong>almost never repeat</strong> a letter. Truly random typing repeats about once every 26 letters (<span class="math inline">\(\tfrac{1}{26} \approx 3.8\%\)</span>).</li>
+<li>They <strong>switch hands too often</strong>, falling into a left-right rhythm. Random letters switch hands only about 49% of the time.</li>
+<li>They <strong>stay on the home row</strong> (a s d f g h j k l), where the fingers rest.</li>
+</ul>
+<p>The black diamonds show what true randomness looks like.</p>
+<h2 id="the-pattern-nature-leaves-behind">The pattern nature leaves behind</h2>
+<p>Real-world numbers also aren’t evenly random, and the pattern they follow is used to catch people who fake them.</p>
+<p>Grab a big pile of real-world numbers: populations of cities, lengths of rivers, stock prices, the amounts on a company’s invoices. Look only at the <strong>first digit</strong> of each one. You’d guess each digit from 1 to 9 shows up about equally, around 11% each. It doesn’t:</p>
+<ul>
+<li>about <strong>30%</strong> of numbers start with <strong>1</strong></li>
+<li>about <strong>18%</strong> start with <strong>2</strong></li>
+<li>only about <strong>5%</strong> start with <strong>9</strong></li>
+</ul>
+<p>That’s <strong>Benford’s law</strong>. The chance a number starts with digit <span class="math inline">\(d\)</span> is</p>
+<p><span class="math display">\[
+P(d) = \log_{10}\!\left(1 + \frac{1}{d}\right).
+\]</span></p>
+<p>Here <span class="math inline">\(P(d)\)</span> means “the probability of first digit <span class="math inline">\(d\)</span>,” and <span class="math inline">\(\log_{10}\)</span> is the base-10 logarithm: the power you’d raise 10 to in order to get that number.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb8" data-startfrom="170" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 169;"><span id="cb8-170"><a href="#cb8-170" aria-hidden="true" tabindex="-1"></a>benford <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">10</span>)<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({<span class="dt">digit</span><span class="op">:</span> d<span class="op">,</span> <span class="dt">share</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(<span class="dv">1</span> <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> d)}))</span>
+<span id="cb8-171"><a href="#cb8-171" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb8-172"><a href="#cb8-172" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span></span>
+<span id="cb8-173"><a href="#cb8-173" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"First digit"</span>}<span class="op">,</span></span>
+<span id="cb8-174"><a href="#cb8-174" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb8-175"><a href="#cb8-175" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb8-176"><a href="#cb8-176" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">barY</span>(benford<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"digit"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">digit</span> <span class="op">===</span> <span class="dv">1</span> <span class="op">?</span> RED <span class="op">:</span> SOFT})<span class="op">,</span></span>
+<span id="cb8-177"><a href="#cb8-177" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">text</span>(benford<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"digit"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">text</span><span class="op">:</span> d <span class="kw">=&gt;</span> (d<span class="op">.</span><span class="at">share</span> <span class="op">*</span> <span class="dv">100</span>)<span class="op">.</span><span class="fu">toFixed</span>(pageWidth <span class="op">&lt;</span> <span class="dv">480</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> <span class="dv">1</span>) <span class="op">+</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">dy</span><span class="op">:</span> <span class="op">-</span><span class="dv">8</span>})</span>
+<span id="cb8-178"><a href="#cb8-178" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb8-179"><a href="#cb8-179" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-8-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-8-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<h2 id="see-it-happen-powers-of-2">See it happen: powers of 2</h2>
+<p>Write out 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, … and look at the first digits. Drag the slider to include more powers.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb9" data-startfrom="186" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 185;"><span id="cb9-186"><a href="#cb9-186" aria-hidden="true" tabindex="-1"></a>viewof N <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">10</span><span class="op">,</span> <span class="dv">5000</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">10</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Powers of 2 to include"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-9" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb10" data-startfrom="191" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 190;"><span id="cb10-191"><a href="#cb10-191" aria-hidden="true" tabindex="-1"></a>firstDigit <span class="op">=</span> n <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">floor</span>(<span class="dv">10</span> <span class="op">**</span> ((n <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(<span class="dv">2</span>)) <span class="op">%</span> <span class="dv">1</span>))</span>
+<span id="cb10-192"><a href="#cb10-192" aria-hidden="true" tabindex="-1"></a>powCounts <span class="op">=</span> {</span>
+<span id="cb10-193"><a href="#cb10-193" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> c <span class="op">=</span> <span class="bu">Array</span>(<span class="dv">10</span>)<span class="op">.</span><span class="fu">fill</span>(<span class="dv">0</span>)<span class="op">;</span></span>
+<span id="cb10-194"><a href="#cb10-194" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> n <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> n <span class="op">&lt;=</span> N<span class="op">;</span> n<span class="op">++</span>) c[<span class="fu">firstDigit</span>(n)]<span class="op">++;</span></span>
+<span id="cb10-195"><a href="#cb10-195" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">10</span>)<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({<span class="dt">digit</span><span class="op">:</span> d<span class="op">,</span> <span class="dt">share</span><span class="op">:</span> c[d] <span class="op">/</span> N}))<span class="op">;</span></span>
+<span id="cb10-196"><a href="#cb10-196" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-197"><a href="#cb10-197" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb10-198"><a href="#cb10-198" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">260</span><span class="op">,</span></span>
+<span id="cb10-199"><a href="#cb10-199" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"First digit"</span>}<span class="op">,</span></span>
+<span id="cb10-200"><a href="#cb10-200" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="fl">0.35</span>]}<span class="op">,</span></span>
+<span id="cb10-201"><a href="#cb10-201" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb10-202"><a href="#cb10-202" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">barY</span>(powCounts<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"digit"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">digit</span> <span class="op">===</span> <span class="dv">1</span> <span class="op">?</span> RED <span class="op">:</span> SOFT})<span class="op">,</span></span>
+<span id="cb10-203"><a href="#cb10-203" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(benford<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"digit"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">5</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"black"</span>})</span>
+<span id="cb10-204"><a href="#cb10-204" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb10-205"><a href="#cb10-205" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-10-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-10-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-10-3" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>The bars are the powers of 2, with first digit 1 in red. Black dots are Benford’s prediction. The more powers you include, the closer they match.</p>
+<h2 id="why-it-happens">Why it happens</h2>
+<p>Benford’s law shows up when numbers <strong>grow by multiplying</strong> and <strong>span many orders of magnitude</strong>: populations, prices, file sizes, river lengths.</p>
+<p>The intuition: to get from a first digit of 1 to a first digit of 2, a number has to <strong>double</strong> (100 → 200). To get from 9 to the next 1, it only has to grow about <strong>11%</strong> (900 → 1,000). So anything that grows steadily spends much more time with a 1 in front than with a 9.</p>
+<p>Numbers spread evenly between 1 and 9,999 don’t grow at all, so they <em>don’t</em> follow Benford: every first digit shows up about equally often.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb11" data-startfrom="219" data-source-offset="-0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 218;"><span id="cb11-219"><a href="#cb11-219" aria-hidden="true" tabindex="-1"></a>uniformCounts <span class="op">=</span> {</span>
+<span id="cb11-220"><a href="#cb11-220" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> c <span class="op">=</span> <span class="bu">Array</span>(<span class="dv">10</span>)<span class="op">.</span><span class="fu">fill</span>(<span class="dv">0</span>)<span class="op">,</span> M <span class="op">=</span> <span class="dv">20000</span><span class="op">;</span></span>
+<span id="cb11-221"><a href="#cb11-221" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> M<span class="op">;</span> i<span class="op">++</span>) c[<span class="op">+</span><span class="bu">String</span>(<span class="dv">1</span> <span class="op">+</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">floor</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>() <span class="op">*</span> <span class="dv">9999</span>))[<span class="dv">0</span>]]<span class="op">++;</span></span>
+<span id="cb11-222"><a href="#cb11-222" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">10</span>)<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({<span class="dt">digit</span><span class="op">:</span> d<span class="op">,</span> <span class="dt">share</span><span class="op">:</span> c[d] <span class="op">/</span> M}))<span class="op">;</span></span>
+<span id="cb11-223"><a href="#cb11-223" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-224"><a href="#cb11-224" aria-hidden="true" tabindex="-1"></a><span class="fu">chart</span>({</span>
+<span id="cb11-225"><a href="#cb11-225" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">220</span><span class="op">,</span></span>
+<span id="cb11-226"><a href="#cb11-226" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"First digit (numbers spread evenly from 1 to 9,999)"</span>}<span class="op">,</span></span>
+<span id="cb11-227"><a href="#cb11-227" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Share"</span><span class="op">,</span> <span class="dt">tickFormat</span><span class="op">:</span> <span class="st">"%"</span><span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="fl">0.35</span>]}<span class="op">,</span></span>
+<span id="cb11-228"><a href="#cb11-228" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb11-229"><a href="#cb11-229" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">barY</span>(uniformCounts<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"digit"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> SOFT})<span class="op">,</span></span>
+<span id="cb11-230"><a href="#cb11-230" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(benford<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"digit"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"share"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">5</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"black"</span>})</span>
+<span id="cb11-231"><a href="#cb11-231" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb11-232"><a href="#cb11-232" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-11-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-11-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<h2 id="why-the-powers-of-2-obey-it-exactly">Why the powers of 2 obey it exactly</h2>
+<p>For powers of 2 you can do better than intuition. You can prove it.</p>
+<p>Every number can be written as <span class="math inline">\(10^{\text{something}}\)</span>. The whole-number part of that something says how many digits there are, and the <strong>fractional part</strong> decides what the digits are. So <span class="math inline">\(200 = 10^{2.301}\)</span> and <span class="math inline">\(20{,}000 = 10^{4.301}\)</span> start the same way because they share the fraction <span class="math inline">\(0.301\)</span>.</p>
+<p>A number starts with digit <span class="math inline">\(d\)</span> exactly when its fraction lands between <span class="math inline">\(\log_{10} d\)</span> and <span class="math inline">\(\log_{10}(d+1)\)</span>. That gap has width</p>
+<p><span class="math display">\[
+\log_{10}(d+1) - \log_{10} d = \log_{10}\!\left(1 + \frac1d\right),
+\]</span></p>
+<p>which is Benford’s formula. So the law is really saying that <strong>the fractions are spread evenly</strong>.</p>
+<p>Now, <span class="math inline">\(2^n = 10^{\,n \log_{10} 2}\)</span>. Each doubling adds <span class="math inline">\(\log_{10} 2 \approx 0.30103\)</span> to the exponent, which is like walking around a circle in equal steps of 30.103% of the way around.</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb12" data-startfrom="251" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 250;"><span id="cb12-251"><a href="#cb12-251" aria-hidden="true" tabindex="-1"></a>viewof laps <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">1</span><span class="op">,</span> <span class="dv">400</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">12</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Doublings"</span>})</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-12" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb13" data-startfrom="255" data-source-offset="0"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 254;"><span id="cb13-255"><a href="#cb13-255" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb13-256"><a href="#cb13-256" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> at <span class="op">=</span> v <span class="kw">=&gt;</span> <span class="dv">2</span> <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="cn">PI</span> <span class="op">*</span> v<span class="op">,</span> spot <span class="op">=</span> (v<span class="op">,</span> r) <span class="kw">=&gt;</span> [r <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sin</span>(<span class="fu">at</span>(v))<span class="op">,</span> r <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">cos</span>(<span class="fu">at</span>(v))]<span class="op">;</span></span>
+<span id="cb13-257"><a href="#cb13-257" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> arcs <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">1</span><span class="op">,</span> <span class="dv">10</span>)<span class="op">.</span><span class="fu">map</span>(d <span class="kw">=&gt;</span> ({d<span class="op">,</span> <span class="dt">pts</span><span class="op">:</span> d3<span class="op">.</span><span class="fu">range</span>(<span class="dv">41</span>)<span class="op">.</span><span class="fu">map</span>(i <span class="kw">=&gt;</span> <span class="fu">spot</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(d) <span class="op">+</span> <span class="fl">0.004</span> <span class="op">+</span> (<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(<span class="dv">1</span> <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> d) <span class="op">-</span> <span class="fl">0.008</span>) <span class="op">*</span> i <span class="op">/</span> <span class="dv">40</span><span class="op">,</span> <span class="fl">1.1</span>))}))<span class="op">;</span></span>
+<span id="cb13-258"><a href="#cb13-258" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> dots <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(laps <span class="op">+</span> <span class="dv">1</span>)<span class="op">.</span><span class="fu">map</span>(n <span class="kw">=&gt;</span> <span class="fu">spot</span>((n <span class="op">*</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(<span class="dv">2</span>)) <span class="op">%</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">1</span>))<span class="op">;</span></span>
+<span id="cb13-259"><a href="#cb13-259" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="fu">chart</span>({</span>
+<span id="cb13-260"><a href="#cb13-260" aria-hidden="true" tabindex="-1"></a>    <span class="dt">height</span><span class="op">:</span> <span class="dv">380</span><span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">20</span><span class="op">,</span> <span class="dt">marginRight</span><span class="op">:</span> <span class="dv">20</span><span class="op">,</span> <span class="dt">marginTop</span><span class="op">:</span> <span class="dv">10</span><span class="op">,</span> <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">10</span><span class="op">,</span></span>
+<span id="cb13-261"><a href="#cb13-261" aria-hidden="true" tabindex="-1"></a>    <span class="dt">x</span><span class="op">:</span> {<span class="dt">axis</span><span class="op">:</span> <span class="kw">null</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="fl">1.35</span> <span class="op">*</span> pageWidth <span class="op">/</span> <span class="dv">380</span><span class="op">,</span> <span class="fl">1.35</span> <span class="op">*</span> pageWidth <span class="op">/</span> <span class="dv">380</span>]}<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> {<span class="dt">axis</span><span class="op">:</span> <span class="kw">null</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="op">-</span><span class="fl">1.35</span><span class="op">,</span> <span class="fl">1.35</span>]}<span class="op">,</span></span>
+<span id="cb13-262"><a href="#cb13-262" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb13-263"><a href="#cb13-263" aria-hidden="true" tabindex="-1"></a>      <span class="op">...</span>arcs<span class="op">.</span><span class="fu">map</span>(a <span class="kw">=&gt;</span> Plot<span class="op">.</span><span class="fu">line</span>(a<span class="op">.</span><span class="at">pts</span><span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> a<span class="op">.</span><span class="at">d</span> <span class="op">===</span> <span class="dv">1</span> <span class="op">?</span> RED <span class="op">:</span> <span class="st">"#999"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">7</span>}))<span class="op">,</span></span>
+<span id="cb13-264"><a href="#cb13-264" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">text</span>(arcs<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> a <span class="kw">=&gt;</span> <span class="fu">spot</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(a<span class="op">.</span><span class="at">d</span>) <span class="op">+</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(<span class="dv">1</span> <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> a<span class="op">.</span><span class="at">d</span>) <span class="op">/</span> <span class="dv">2</span><span class="op">,</span> <span class="fl">1.24</span>)[<span class="dv">0</span>]<span class="op">,</span> <span class="dt">y</span><span class="op">:</span> a <span class="kw">=&gt;</span> <span class="fu">spot</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(a<span class="op">.</span><span class="at">d</span>) <span class="op">+</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(<span class="dv">1</span> <span class="op">+</span> <span class="dv">1</span> <span class="op">/</span> a<span class="op">.</span><span class="at">d</span>) <span class="op">/</span> <span class="dv">2</span><span class="op">,</span> <span class="fl">1.24</span>)[<span class="dv">1</span>]<span class="op">,</span> <span class="dt">text</span><span class="op">:</span> a <span class="kw">=&gt;</span> <span class="bu">String</span>(a<span class="op">.</span><span class="at">d</span>)})<span class="op">,</span></span>
+<span id="cb13-265"><a href="#cb13-265" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">line</span>(dots<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> INK<span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">strokeOpacity</span><span class="op">:</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="fl">0.6</span><span class="op">,</span> <span class="dv">12</span> <span class="op">/</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">sqrt</span>(laps) <span class="op">/</span> <span class="dv">6</span>)})<span class="op">,</span></span>
+<span id="cb13-266"><a href="#cb13-266" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">dot</span>(dots<span class="op">,</span> {<span class="dt">r</span><span class="op">:</span> laps <span class="op">&gt;</span> <span class="dv">120</span> <span class="op">?</span> <span class="fl">1.8</span> <span class="op">:</span> <span class="dv">3</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> INK})</span>
+<span id="cb13-267"><a href="#cb13-267" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb13-268"><a href="#cb13-268" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb13-269"><a href="#cb13-269" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-13" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+<p>The walk never lands on the same spot twice. If it did, some power of 2 would equal another power of 2 times a power of 10, and that’s impossible, because powers of 10 are divisible by 5 and powers of 2 never are. A walk like that fills the circle evenly, a theorem proved by Hermann Weyl. So the share of powers of 2 that start with 1 is <em>exactly</em> <span class="math inline">\(\log_{10} 2\)</span>, the length of the red arc.</p>
+<h2 id="how-it-catches-fraud">How it catches fraud</h2>
+<p>Real financial data often follows Benford’s law. Made-up numbers <a href="https://web.williams.edu/Mathematics/sjmiller/public_html/BrownClasses/197/benford/Hill_1st-dig.pdf">often don’t</a>: they tend to have too few 1s and too many digits from the middle, like 6. So auditors and investigators can check the first digits of expense reports, tax returns, and accounting records, and see where to dig.</p>
+<p>It isn’t proof, though. Plenty of honest data breaks the law: adult heights, phone numbers, or prices that all end up just under $10. And some fakes pass. When the sociologist Andreas Diekmann <a href="https://econwpa.ub.uni-muenchen.de/econ-wp/othr/papers/0507/0507001.pdf">asked people to invent results</a> for a study, their first digits looked a lot like Benford’s law. The later digits were a better place to look.</p>
+<h2 id="the-takeaway">The takeaway</h2>
+<p>Randomness isn’t what our intuition says it is. Real randomness is streakier than we expect, and real-world numbers are lopsided in a way we’d never guess. That’s why faking either one so often leaves a trail.</p>
+<div class="next">
+<p>Spot a mistake or have a question? <a href="mailto:ya2562@columbia.edu">Email me</a>.</p>
+<p>Next: <a href="ergodicity">The game with a positive average that makes almost everyone poor</a></p>
+</div>
+<div class="cell hidden">
+<div class="sourceCode cell-code hidden" id="cb14" data-startfrom="294" data-source-offset="-89"><pre class="sourceCode js"><code class="sourceCode javascript" style="counter-reset: source-line 293;"><span id="cb14-294"><a href="#cb14-294" aria-hidden="true" tabindex="-1"></a>pageWidth <span class="op">=</span> Generators<span class="op">.</span><span class="fu">observe</span>(notify <span class="kw">=&gt;</span> {</span>
+<span id="cb14-295"><a href="#cb14-295" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> measure <span class="op">=</span> () <span class="kw">=&gt;</span> <span class="fu">notify</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="dv">660</span><span class="op">,</span> <span class="bu">document</span><span class="op">.</span><span class="at">body</span><span class="op">.</span><span class="at">clientWidth</span> <span class="op">-</span> <span class="dv">44</span>))<span class="op">;</span></span>
+<span id="cb14-296"><a href="#cb14-296" aria-hidden="true" tabindex="-1"></a>  <span class="fu">measure</span>()<span class="op">;</span></span>
+<span id="cb14-297"><a href="#cb14-297" aria-hidden="true" tabindex="-1"></a>  <span class="bu">window</span><span class="op">.</span><span class="fu">addEventListener</span>(<span class="st">"resize"</span><span class="op">,</span> measure)<span class="op">;</span></span>
+<span id="cb14-298"><a href="#cb14-298" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> () <span class="kw">=&gt;</span> <span class="bu">window</span><span class="op">.</span><span class="fu">removeEventListener</span>(<span class="st">"resize"</span><span class="op">,</span> measure)<span class="op">;</span></span>
+<span id="cb14-299"><a href="#cb14-299" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb14-300"><a href="#cb14-300" aria-hidden="true" tabindex="-1"></a>chart <span class="op">=</span> options <span class="kw">=&gt;</span> Plot<span class="op">.</span><span class="fu">plot</span>({<span class="dt">width</span><span class="op">:</span> pageWidth<span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">56</span><span class="op">,</span> <span class="dt">marginTop</span><span class="op">:</span> <span class="dv">34</span><span class="op">,</span> <span class="dt">marginBottom</span><span class="op">:</span> <span class="dv">42</span><span class="op">,</span> <span class="op">...</span>options})</span>
+<span id="cb14-301"><a href="#cb14-301" aria-hidden="true" tabindex="-1"></a><span class="co">// Tidy ticks for log axes: powers of ten, or plain round numbers when the range is small.</span></span>
+<span id="cb14-302"><a href="#cb14-302" aria-hidden="true" tabindex="-1"></a>decades <span class="op">=</span> values <span class="kw">=&gt;</span> {</span>
+<span id="cb14-303"><a href="#cb14-303" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> [a<span class="op">,</span> b] <span class="op">=</span> d3<span class="op">.</span><span class="fu">extent</span>(values)<span class="op">,</span> lo <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">ceil</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(a) <span class="op">-</span> <span class="fl">1e-9</span>)<span class="op">,</span> hi <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">floor</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">log10</span>(b) <span class="op">+</span> <span class="fl">1e-9</span>)<span class="op">;</span></span>
+<span id="cb14-304"><a href="#cb14-304" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> step <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">1</span><span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">ceil</span>((hi <span class="op">-</span> lo) <span class="op">/</span> <span class="dv">6</span>))<span class="op">;</span></span>
+<span id="cb14-305"><a href="#cb14-305" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> t <span class="op">=</span> d3<span class="op">.</span><span class="fu">range</span>(lo<span class="op">,</span> hi <span class="op">+</span> <span class="dv">1</span>)<span class="op">.</span><span class="fu">filter</span>(k <span class="kw">=&gt;</span> k <span class="op">%</span> step <span class="op">===</span> <span class="dv">0</span>)<span class="op">.</span><span class="fu">map</span>(k <span class="kw">=&gt;</span> <span class="op">+</span>(<span class="st">"1e"</span> <span class="op">+</span> k))<span class="op">;</span></span>
+<span id="cb14-306"><a href="#cb14-306" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> t<span class="op">.</span><span class="at">length</span> <span class="op">&gt;=</span> <span class="dv">3</span> <span class="op">?</span> t <span class="op">:</span> d3<span class="op">.</span><span class="fu">ticks</span>(a<span class="op">,</span> b<span class="op">,</span> <span class="dv">5</span>)<span class="op">.</span><span class="fu">filter</span>(v <span class="kw">=&gt;</span> v <span class="op">&gt;</span> <span class="dv">0</span>)<span class="op">;</span></span>
+<span id="cb14-307"><a href="#cb14-307" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-308"><a href="#cb14-308" aria-hidden="true" tabindex="-1"></a>power <span class="op">=</span> v <span class="kw">=&gt;</span> v <span class="op">&gt;=</span> <span class="fl">0.01</span> <span class="op">&amp;&amp;</span> v <span class="op">&lt;</span> <span class="fl">1e6</span> <span class="op">?</span> d3<span class="op">.</span><span class="fu">format</span>(<span class="st">","</span>)(v) <span class="op">:</span> <span class="st">"10"</span> <span class="op">+</span> d3<span class="op">.</span><span class="fu">format</span>(<span class="st">".0e"</span>)(v)<span class="op">.</span><span class="fu">split</span>(<span class="st">"e"</span>)[<span class="dv">1</span>]<span class="op">.</span><span class="fu">replace</span>(<span class="st">"+"</span><span class="op">,</span> <span class="st">""</span>)<span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">[-−\d]</span><span class="ss">/g</span><span class="op">,</span> c <span class="kw">=&gt;</span> <span class="st">"⁻⁻⁰¹²³⁴⁵⁶⁷⁸⁹"</span>[<span class="st">"-−0123456789"</span><span class="op">.</span><span class="fu">indexOf</span>(c)])</span>
+<span id="cb14-309"><a href="#cb14-309" aria-hidden="true" tabindex="-1"></a>dollars <span class="op">=</span> v <span class="kw">=&gt;</span> <span class="st">"$"</span> <span class="op">+</span> (v <span class="op">&gt;=</span> <span class="fl">0.01</span> <span class="op">&amp;&amp;</span> v <span class="op">&lt;</span> <span class="dv">1</span> <span class="op">?</span> v<span class="op">.</span><span class="fu">toFixed</span>(<span class="dv">2</span>) <span class="op">:</span> <span class="fu">power</span>(v))</span>
+<span id="cb14-310"><a href="#cb14-310" aria-hidden="true" tabindex="-1"></a>RED <span class="op">=</span> <span class="st">"#b81221"</span></span>
+<span id="cb14-311"><a href="#cb14-311" aria-hidden="true" tabindex="-1"></a>INK <span class="op">=</span> <span class="st">"#111"</span></span>
+<span id="cb14-312"><a href="#cb14-312" aria-hidden="true" tabindex="-1"></a>SOFT <span class="op">=</span> <span class="st">"#c4c4c4"</span></span></code></pre></div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display hidden">
+<div>
+<div id="ojs-cell-14-8" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</div>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBmbGlwcyA9IElucHV0cy50ZXh0YXJlYSh7cGxhY2Vob2xkZXI6IFwiSFRUSEhUSFRUSC4uLlwiLCByb3dzOiAzLCB3aWR0aDogNjQwfSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImZsaXBTdGF0cyA9IHtcbiAgY29uc3QgcyA9IChmbGlwcyB8fCBcIlwiKS50b1VwcGVyQ2FzZSgpLnJlcGxhY2UoL1teSFRdL2csIFwiXCIpO1xuICBpZiAocy5sZW5ndGggPCA1MCkgcmV0dXJuIG51bGw7XG4gIGxldCBsb25nZXN0ID0gMSwgY3VyID0gMSwgc3cgPSAwO1xuICBmb3IgKGxldCBpID0gMTsgaSA8IHMubGVuZ3RoOyBpKyspIHtcbiAgICBpZiAoc1tpXSA9PT0gc1tpIC0gMV0pIHsgY3VyKys7IGxvbmdlc3QgPSBNYXRoLm1heChsb25nZXN0LCBjdXIpOyB9IGVsc2UgeyBjdXIgPSAxOyBzdysrOyB9XG4gIH1cbiAgLy8gd2hhdCByZWFsIGNvaW5zIGRvOiBzaW11bGF0ZSB0aGUgbG9uZ2VzdCBzdHJlYWsgZm9yIHRoZSBzYW1lIG51bWJlciBvZiBmbGlwc1xuICBjb25zdCBzaW1zID0gZDMucmFuZ2UoNDAwMCkubWFwKCgpID0+IHtcbiAgICBsZXQgTCA9IDEsIGMgPSAxLCBwcmV2ID0gTWF0aC5yYW5kb20oKSA8IDAuNTtcbiAgICBmb3IgKGxldCBpID0gMTsgaSA8IHMubGVuZ3RoOyBpKyspIHsgY29uc3QgeCA9IE1hdGgucmFuZG9tKCkgPCAwLjU7IGlmICh4ID09PSBwcmV2KSB7IGMrKzsgTCA9IE1hdGgubWF4KEwsIGMpOyB9IGVsc2UgYyA9IDE7IHByZXYgPSB4OyB9XG4gICAgcmV0dXJuIEw7XG4gIH0pO1xuICByZXR1cm4ge246IHMubGVuZ3RoLCBsb25nZXN0LCBzd2l0Y2hSYXRlOiBzdyAvIChzLmxlbmd0aCAtIDEpLCBzaW1zLCBwQXRMZWFzdDogZDMubWVhbihzaW1zLCB2ID0+IHYgPj0gbG9uZ2VzdCl9O1xufVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0zIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoiZmxpcFN0YXRzID09PSBudWxsXG4gID8gbWRgKlR5cGUgYXQgbGVhc3QgNTAgZmxpcHMuKmBcbiAgOiBtZGBZb3UgdHlwZWQgKioke2ZsaXBTdGF0cy5ufSoqIGZsaXBzLiBZb3VyIGxvbmdlc3Qgc3RyZWFrIHdhcyAqKiR7ZmxpcFN0YXRzLmxvbmdlc3R9KiosIGFuZCB5b3Ugc3dpdGNoZWQgYmV0d2VlbiBIIGFuZCBUICoqJHsoZmxpcFN0YXRzLnN3aXRjaFJhdGUgKiAxMDApLnRvRml4ZWQoMCl9JSoqIG9mIHRoZSB0aW1lIChhIHJlYWwgY29pbiBzd2l0Y2hlcyBhYm91dCA1MCUpLiBXaXRoIGEgcmVhbCBjb2luLCBhIHN0cmVhayBhdCBsZWFzdCBhcyBsb25nIGFzIHlvdXJzIHNob3dzIHVwICoqJHsoZmxpcFN0YXRzLnBBdExlYXN0ICogMTAwKS50b0ZpeGVkKDApfSUqKiBvZiB0aGUgdGltZS5gXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTQiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJmbGlwU3RhdHMgPT09IG51bGwgPyBtZGBgIDogY2hhcnQoe1xuICBoZWlnaHQ6IDI0MCxcbiAgeDoge2xhYmVsOiBgTG9uZ2VzdCBzdHJlYWsgaW4gJHtmbGlwU3RhdHMubn0gcmVhbCBjb2luIGZsaXBzYCwgdGlja0Zvcm1hdDogayA9PiBwYWdlV2lkdGggPCA0ODAgJiYgayAlIDIgPyBcIlwiIDoga30sXG4gIHk6IHtsYWJlbDogXCJIb3cgb2Z0ZW4gKG91dCBvZiA0LDAwMCBzaW11bGF0aW9ucylcIiwgZ3JpZDogdHJ1ZX0sXG4gIG1hcmtzOiBbXG4gICAgUGxvdC5iYXJZKGZsaXBTdGF0cy5zaW1zLCBQbG90Lmdyb3VwWCh7eTogXCJjb3VudFwifSwge3g6IGQgPT4gZCwgZmlsbDogU09GVH0pKSxcbiAgICBQbG90LnJ1bGVYKFtmbGlwU3RhdHMubG9uZ2VzdF0sIHtzdHJva2U6IFJFRCwgc3Ryb2tlV2lkdGg6IDN9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC01IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidmlld29mIG1hc2ggPSBJbnB1dHMudGV4dGFyZWEoe3BsYWNlaG9sZGVyOiBcImFzZGtqZmhxd29laXJ1enhtY252Li4uXCIsIHJvd3M6IDMsIHdpZHRoOiA2NDB9KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC02IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoibWFzaFN0YXRzID0ge1xuICBjb25zdCBzID0gKG1hc2ggfHwgXCJcIikudG9Mb3dlckNhc2UoKS5yZXBsYWNlKC9bXmEtel0vZywgXCJcIik7XG4gIGlmIChzLmxlbmd0aCA8IDYwKSByZXR1cm4gbnVsbDtcbiAgY29uc3QgbGVmdCA9IG5ldyBTZXQoXCJxd2VydGFzZGZnenhjdmJcIiksIGhvbWUgPSBuZXcgU2V0KFwiYXNkZmdoamtsXCIpO1xuICBsZXQgcmVwID0gMCwgYWx0ID0gMDtcbiAgZm9yIChsZXQgaSA9IDE7IGkgPCBzLmxlbmd0aDsgaSsrKSB7XG4gICAgaWYgKHNbaV0gPT09IHNbaSAtIDFdKSByZXArKztcbiAgICBpZiAobGVmdC5oYXMoc1tpXSkgIT09IGxlZnQuaGFzKHNbaSAtIDFdKSkgYWx0Kys7XG4gIH1cbiAgY29uc3QgbiA9IHMubGVuZ3RoIC0gMTtcbiAgY29uc3QgaG9tZVNoYXJlID0gWy4uLnNdLmZpbHRlcihjID0+IGhvbWUuaGFzKGMpKS5sZW5ndGggLyBzLmxlbmd0aDtcbiAgcmV0dXJuIFtcbiAgICB7c3RhdDogXCJTYW1lIGxldHRlciB0d2ljZSBpbiBhIHJvd1wiLCB5b3U6IHJlcCAvIG4sIHJhbmRvbTogMSAvIDI2fSxcbiAgICB7c3RhdDogXCJTd2l0Y2hpbmcgaGFuZHNcIiwgeW91OiBhbHQgLyBuLCByYW5kb206IDIgKiAoMTUgLyAyNikgKiAoMTEgLyAyNil9LFxuICAgIHtzdGF0OiBcIkxldHRlcnMgZnJvbSB0aGUgaG9tZSByb3dcIiwgeW91OiBob21lU2hhcmUsIHJhbmRvbTogOSAvIDI2fVxuICBdO1xufVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC03IiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoibWFzaFN0YXRzID09PSBudWxsXG4gID8gbWRgKktlZXAgbWFzaGluZzogeW91IG5lZWQgYXQgbGVhc3QgNjAgbGV0dGVycy4qYFxuICA6IGNoYXJ0KHtcbiAgICAgIGhlaWdodDogMjIwLFxuICAgICAgbWFyZ2luTGVmdDogMjAwLFxuICAgICAgeDoge2xhYmVsOiBcIlNoYXJlIChyZWQgPSB5b3UsIGJsYWNrIGRpYW1vbmRzID0gdHJ1bHkgcmFuZG9tKVwiLCB0aWNrRm9ybWF0OiBcIiVcIiwgZ3JpZDogdHJ1ZSwgZG9tYWluOiBbMCwgMV19LFxuICAgICAgeToge2xhYmVsOiBudWxsLCBkb21haW46IG1hc2hTdGF0cy5tYXAoZCA9PiBkLnN0YXQpfSxcbiAgICAgIG1hcmtzOiBbXG4gICAgICAgIFBsb3QuYmFyWChtYXNoU3RhdHMsIHt5OiBcInN0YXRcIiwgeDogXCJ5b3VcIiwgZmlsbDogUkVEfSksXG4gICAgICAgIFBsb3QuZG90KG1hc2hTdGF0cywge3k6IFwic3RhdFwiLCB4OiBcInJhbmRvbVwiLCByOiA3LCBmaWxsOiBcImJsYWNrXCIsIHN5bWJvbDogXCJkaWFtb25kXCJ9KVxuICAgICAgXVxuICAgIH0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTgiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJiZW5mb3JkID0gZDMucmFuZ2UoMSwgMTApLm1hcChkID0+ICh7ZGlnaXQ6IGQsIHNoYXJlOiBNYXRoLmxvZzEwKDEgKyAxIC8gZCl9KSlcbmNoYXJ0KHtcbiAgaGVpZ2h0OiAyNjAsXG4gIHg6IHtsYWJlbDogXCJGaXJzdCBkaWdpdFwifSxcbiAgeToge2xhYmVsOiBcIlNoYXJlXCIsIHRpY2tGb3JtYXQ6IFwiJVwiLCBncmlkOiB0cnVlfSxcbiAgbWFya3M6IFtcbiAgICBQbG90LmJhclkoYmVuZm9yZCwge3g6IFwiZGlnaXRcIiwgeTogXCJzaGFyZVwiLCBmaWxsOiBkID0+IGQuZGlnaXQgPT09IDEgPyBSRUQgOiBTT0ZUfSksXG4gICAgUGxvdC50ZXh0KGJlbmZvcmQsIHt4OiBcImRpZ2l0XCIsIHk6IFwic2hhcmVcIiwgdGV4dDogZCA9PiAoZC5zaGFyZSAqIDEwMCkudG9GaXhlZChwYWdlV2lkdGggPCA0ODAgPyAwIDogMSkgKyBcIiVcIiwgZHk6IC04fSlcbiAgXVxufSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtOSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBOID0gSW5wdXRzLnJhbmdlKFsxMCwgNTAwMF0sIHt2YWx1ZTogMTAwLCBzdGVwOiAxMCwgbGFiZWw6IFwiUG93ZXJzIG9mIDIgdG8gaW5jbHVkZVwifSlcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMTAiLCJpbmxpbmUiOmZhbHNlLCJzb3VyY2UiOiJmaXJzdERpZ2l0ID0gbiA9PiBNYXRoLmZsb29yKDEwICoqICgobiAqIE1hdGgubG9nMTAoMikpICUgMSkpXG5wb3dDb3VudHMgPSB7XG4gIGNvbnN0IGMgPSBBcnJheSgxMCkuZmlsbCgwKTtcbiAgZm9yIChsZXQgbiA9IDE7IG4gPD0gTjsgbisrKSBjW2ZpcnN0RGlnaXQobildKys7XG4gIHJldHVybiBkMy5yYW5nZSgxLCAxMCkubWFwKGQgPT4gKHtkaWdpdDogZCwgc2hhcmU6IGNbZF0gLyBOfSkpO1xufVxuY2hhcnQoe1xuICBoZWlnaHQ6IDI2MCxcbiAgeDoge2xhYmVsOiBcIkZpcnN0IGRpZ2l0XCJ9LFxuICB5OiB7bGFiZWw6IFwiU2hhcmVcIiwgdGlja0Zvcm1hdDogXCIlXCIsIGdyaWQ6IHRydWUsIGRvbWFpbjogWzAsIDAuMzVdfSxcbiAgbWFya3M6IFtcbiAgICBQbG90LmJhclkocG93Q291bnRzLCB7eDogXCJkaWdpdFwiLCB5OiBcInNoYXJlXCIsIGZpbGw6IGQgPT4gZC5kaWdpdCA9PT0gMSA/IFJFRCA6IFNPRlR9KSxcbiAgICBQbG90LmRvdChiZW5mb3JkLCB7eDogXCJkaWdpdFwiLCB5OiBcInNoYXJlXCIsIHI6IDUsIGZpbGw6IFwiYmxhY2tcIn0pXG4gIF1cbn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTExIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidW5pZm9ybUNvdW50cyA9IHtcbiAgY29uc3QgYyA9IEFycmF5KDEwKS5maWxsKDApLCBNID0gMjAwMDA7XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgTTsgaSsrKSBjWytTdHJpbmcoMSArIE1hdGguZmxvb3IoTWF0aC5yYW5kb20oKSAqIDk5OTkpKVswXV0rKztcbiAgcmV0dXJuIGQzLnJhbmdlKDEsIDEwKS5tYXAoZCA9PiAoe2RpZ2l0OiBkLCBzaGFyZTogY1tkXSAvIE19KSk7XG59XG5jaGFydCh7XG4gIGhlaWdodDogMjIwLFxuICB4OiB7bGFiZWw6IFwiRmlyc3QgZGlnaXQgKG51bWJlcnMgc3ByZWFkIGV2ZW5seSBmcm9tIDEgdG8gOSw5OTkpXCJ9LFxuICB5OiB7bGFiZWw6IFwiU2hhcmVcIiwgdGlja0Zvcm1hdDogXCIlXCIsIGdyaWQ6IHRydWUsIGRvbWFpbjogWzAsIDAuMzVdfSxcbiAgbWFya3M6IFtcbiAgICBQbG90LmJhclkodW5pZm9ybUNvdW50cywge3g6IFwiZGlnaXRcIiwgeTogXCJzaGFyZVwiLCBmaWxsOiBTT0ZUfSksXG4gICAgUGxvdC5kb3QoYmVuZm9yZCwge3g6IFwiZGlnaXRcIiwgeTogXCJzaGFyZVwiLCByOiA1LCBmaWxsOiBcImJsYWNrXCJ9KVxuICBdXG59KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0xMiIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBsYXBzID0gSW5wdXRzLnJhbmdlKFsxLCA0MDBdLCB7dmFsdWU6IDEyLCBzdGVwOiAxLCBsYWJlbDogXCJEb3VibGluZ3NcIn0pXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXQiLCJjZWxsTmFtZSI6Im9qcy1jZWxsLTEzIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoie1xuICBjb25zdCBhdCA9IHYgPT4gMiAqIE1hdGguUEkgKiB2LCBzcG90ID0gKHYsIHIpID0+IFtyICogTWF0aC5zaW4oYXQodikpLCByICogTWF0aC5jb3MoYXQodikpXTtcbiAgY29uc3QgYXJjcyA9IGQzLnJhbmdlKDEsIDEwKS5tYXAoZCA9PiAoe2QsIHB0czogZDMucmFuZ2UoNDEpLm1hcChpID0+IHNwb3QoTWF0aC5sb2cxMChkKSArIDAuMDA0ICsgKE1hdGgubG9nMTAoMSArIDEgLyBkKSAtIDAuMDA4KSAqIGkgLyA0MCwgMS4xKSl9KSk7XG4gIGNvbnN0IGRvdHMgPSBkMy5yYW5nZShsYXBzICsgMSkubWFwKG4gPT4gc3BvdCgobiAqIE1hdGgubG9nMTAoMikpICUgMSwgMSkpO1xuICByZXR1cm4gY2hhcnQoe1xuICAgIGhlaWdodDogMzgwLCBtYXJnaW5MZWZ0OiAyMCwgbWFyZ2luUmlnaHQ6IDIwLCBtYXJnaW5Ub3A6IDEwLCBtYXJnaW5Cb3R0b206IDEwLFxuICAgIHg6IHtheGlzOiBudWxsLCBkb21haW46IFstMS4zNSAqIHBhZ2VXaWR0aCAvIDM4MCwgMS4zNSAqIHBhZ2VXaWR0aCAvIDM4MF19LCB5OiB7YXhpczogbnVsbCwgZG9tYWluOiBbLTEuMzUsIDEuMzVdfSxcbiAgICBtYXJrczogW1xuICAgICAgLi4uYXJjcy5tYXAoYSA9PiBQbG90LmxpbmUoYS5wdHMsIHtzdHJva2U6IGEuZCA9PT0gMSA/IFJFRCA6IFwiIzk5OVwiLCBzdHJva2VXaWR0aDogN30pKSxcbiAgICAgIFBsb3QudGV4dChhcmNzLCB7eDogYSA9PiBzcG90KE1hdGgubG9nMTAoYS5kKSArIE1hdGgubG9nMTAoMSArIDEgLyBhLmQpIC8gMiwgMS4yNClbMF0sIHk6IGEgPT4gc3BvdChNYXRoLmxvZzEwKGEuZCkgKyBNYXRoLmxvZzEwKDEgKyAxIC8gYS5kKSAvIDIsIDEuMjQpWzFdLCB0ZXh0OiBhID0+IFN0cmluZyhhLmQpfSksXG4gICAgICBQbG90LmxpbmUoZG90cywge3N0cm9rZTogSU5LLCBzdHJva2VXaWR0aDogMC41LCBzdHJva2VPcGFjaXR5OiBNYXRoLm1pbigwLjYsIDEyIC8gTWF0aC5zcXJ0KGxhcHMpIC8gNil9KSxcbiAgICAgIFBsb3QuZG90KGRvdHMsIHtyOiBsYXBzID4gMTIwID8gMS44IDogMywgZmlsbDogSU5LfSlcbiAgICBdXG4gIH0pO1xufVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0xNCIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6Ii8vIENoYXJ0czogYXMgd2lkZSBhcyB0aGUgdGV4dCwgYmxhY2sgYW5kIGdyZXksIHdpdGggcmVkIGZvciB0aGUgb25lIHRoaW5nIHRoYXQgbWF0dGVycy5cbnBhZ2VXaWR0aCA9IEdlbmVyYXRvcnMub2JzZXJ2ZShub3RpZnkgPT4ge1xuICBjb25zdCBtZWFzdXJlID0gKCkgPT4gbm90aWZ5KE1hdGgubWluKDY2MCwgZG9jdW1lbnQuYm9keS5jbGllbnRXaWR0aCAtIDQ0KSk7XG4gIG1lYXN1cmUoKTtcbiAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoXCJyZXNpemVcIiwgbWVhc3VyZSk7XG4gIHJldHVybiAoKSA9PiB3aW5kb3cucmVtb3ZlRXZlbnRMaXN0ZW5lcihcInJlc2l6ZVwiLCBtZWFzdXJlKTtcbn0pXG5jaGFydCA9IG9wdGlvbnMgPT4gUGxvdC5wbG90KHt3aWR0aDogcGFnZVdpZHRoLCBtYXJnaW5MZWZ0OiA1NiwgbWFyZ2luVG9wOiAzNCwgbWFyZ2luQm90dG9tOiA0MiwgLi4ub3B0aW9uc30pXG4vLyBUaWR5IHRpY2tzIGZvciBsb2cgYXhlczogcG93ZXJzIG9mIHRlbiwgb3IgcGxhaW4gcm91bmQgbnVtYmVycyB3aGVuIHRoZSByYW5nZSBpcyBzbWFsbC5cbmRlY2FkZXMgPSB2YWx1ZXMgPT4ge1xuICBjb25zdCBbYSwgYl0gPSBkMy5leHRlbnQodmFsdWVzKSwgbG8gPSBNYXRoLmNlaWwoTWF0aC5sb2cxMChhKSAtIDFlLTkpLCBoaSA9IE1hdGguZmxvb3IoTWF0aC5sb2cxMChiKSArIDFlLTkpO1xuICBjb25zdCBzdGVwID0gTWF0aC5tYXgoMSwgTWF0aC5jZWlsKChoaSAtIGxvKSAvIDYpKTtcbiAgY29uc3QgdCA9IGQzLnJhbmdlKGxvLCBoaSArIDEpLmZpbHRlcihrID0+IGsgJSBzdGVwID09PSAwKS5tYXAoayA9PiArKFwiMWVcIiArIGspKTtcbiAgcmV0dXJuIHQubGVuZ3RoID49IDMgPyB0IDogZDMudGlja3MoYSwgYiwgNSkuZmlsdGVyKHYgPT4gdiA+IDApO1xufVxucG93ZXIgPSB2ID0+IHYgPj0gMC4wMSAmJiB2IDwgMWU2ID8gZDMuZm9ybWF0KFwiLFwiKSh2KSA6IFwiMTBcIiArIGQzLmZvcm1hdChcIi4wZVwiKSh2KS5zcGxpdChcImVcIilbMV0ucmVwbGFjZShcIitcIiwgXCJcIikucmVwbGFjZSgvWy3iiJJcXGRdL2csIGMgPT4gXCLigbvigbvigbDCucKywrPigbTigbXigbbigbfigbjigblcIltcIi3iiJIwMTIzNDU2Nzg5XCIuaW5kZXhPZihjKV0pXG5kb2xsYXJzID0gdiA9PiBcIiRcIiArICh2ID49IDAuMDEgJiYgdiA8IDEgPyB2LnRvRml4ZWQoMikgOiBwb3dlcih2KSlcblJFRCA9IFwiI2I4MTIyMVwiXG5JTksgPSBcIiMxMTFcIlxuU09GVCA9IFwiI2M0YzRjNFwiXG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ2ZsaXBzJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ21hc2gnKSJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnTicpIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdsYXBzJykifV19
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../topics";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+
+
+
+
+</body></html>
