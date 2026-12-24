@@ -42,7 +42,7 @@ a:hover { color: var(--red); border-bottom-color: var(--red); }
 .math.display, mjx-container[display="true"] { display: block; overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
 
 /* ---------- proofs and derivations ---------- */
-.derivation { margin: 1.8em 0; padding: 0.2em 0 0.2em 1.1em; border-left: 2px solid var(--line); }
+.derivation { margin: 1.8em 0; }
 .derivation > :last-child { margin-bottom: 0; }
 .qed { float: right; color: var(--grey); }
 .qed.alone { display: block; float: none; text-align: right; margin-top: -2.4em; }
